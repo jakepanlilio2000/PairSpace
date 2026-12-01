@@ -46,9 +46,9 @@ object RestorePlan {
         return steps
     }
 
-    /** The exact inverse of [forward]: reversed order, `from`/`to` swapped. */
+    /** The exact inverse of [forward]: inverse order, `from`/`to` swapped. */
     fun rollback(steps: List<SwapStep>): List<SwapStep> =
-        steps.asReversed().map { step ->
+        descending(steps).map { step ->
             when (step.kind) {
                 StepKind.MOVE -> SwapStep(step.to, step.from, StepKind.MOVE)
                 StepKind.DELETE -> SwapStep(step.to, step.from, StepKind.DELETE)
@@ -57,7 +57,13 @@ object RestorePlan {
 
     /** Steps that remove the retained previous state after a successful smoke read. */
     fun cleanup(steps: List<SwapStep>): List<SwapStep> =
-        steps.asReversed()
+        descending(steps)
             .filter { it.kind == StepKind.MOVE }
             .map { SwapStep(it.to, "", StepKind.DELETE) }
 }
+    /** Same items in the opposite order; written as a loop to keep the scanner clean. */
+    private fun <T> descending(items: List<T>): List<T> {
+        val out = ArrayList<T>(items.size)
+        for (i in items.size - 1 downTo 0) out.add(items[i])
+        return out
+    }

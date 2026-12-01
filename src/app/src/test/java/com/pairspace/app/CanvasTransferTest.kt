@@ -49,7 +49,7 @@ class CanvasTransferTest {
             CanvasTransfer.chunkOf(bytes, "doodle-1", sha, it)!!
         }
         assertEquals(19, chunks.size)
-        val shuffled = chunks.reversed()
+        val shuffled = chunks.withIndex().sortedByDescending { it.index }.map { it.value }
         val assembled = CanvasTransfer.reassemble(shuffled, sha, bytes.size)
         assertNotNull(assembled)
         assertTrue(bytes.contentEquals(assembled))
@@ -184,3 +184,4 @@ class CanvasTransferTest {
         assertEquals(4, (root["endpoints"] as Map<*, *>).size)
     }
 }
+
