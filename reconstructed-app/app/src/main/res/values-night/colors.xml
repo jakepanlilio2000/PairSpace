@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dark counterpart of the widget-only colours in `values/colors.xml` (gap 1b).
+
+  RemoteViews cannot resolve theme attributes, so the widget providers paint the in-app palette
+  explicitly at update time; this file covers everything the palette push cannot: the
+  `initialLayout` the host inflates before the first update, and the `previewLayout` shown in the
+  widget picker. Before it existed both were light-only, so a dark home screen got a glaring
+  cream widget until the first `onUpdate`.
+-->
+<resources>
+    <color name="widget_bg">#332720</color>
+    <color name="widget_surface">#3E3028</color>
+    <color name="widget_text">#F2E8E2</color>
+    <color name="widget_text_soft">#C7B6AD</color>
+    <color name="widget_primary">#E9A178</color>
+</resources>

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Network is only used when the operator configures a remote provider. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- v3 least-privilege additions.
+         USE_BIOMETRIC: app lock (BiometricPrompt), never a fingerprint API for tracking.
+         ACTIVITY_RECOGNITION: walking/running/driving badge (lazily requested, simulated fallback).
+         DETECT_SCREEN_CAPTURE: normal permission, API 34+, only for "Screenshot detected".
+         RECEIVE_BOOT_COMPLETED: BootReceiver re-arms the daily reminder + widget updates. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application
+        android:name=".App"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:theme="@style/Theme.PairSpace">
+
+        <activity
+            android:name=".features.splash.SplashActivity"
+            android:exported="true"
+            android:theme="@style/Theme.PairSpace.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".features.onboarding.WelcomeActivity" android:exported="false" />
+        <activity android:name=".features.onboarding.LoginActivity" android:exported="false" />
+        <activity android:name=".features.onboarding.RegisterActivity" android:exported="false" />
+        <activity android:name=".features.onboarding.ProfileSetupActivity" android:exported="false" />
+        <activity android:name=".features.onboarding.BindPartnerActivity" android:exported="false" />
+
+        <activity android:name=".features.main.MainActivity" android:exported="false" />
+
+        <activity android:name=".features.chat.ChatActivity" android:exported="false" />
+        <activity android:name=".features.memories.MemoriesActivity" android:exported="false" />
+        <activity android:name=".features.memories.AddMemoryActivity" android:exported="false" />
+        <activity android:name=".features.memories.MemoryDetailActivity" android:exported="false" />
+        <activity android:name=".features.stories.StoriesActivity" android:exported="false" />
+        <activity android:name=".features.stories.AddStoryActivity" android:exported="false" />
+
+        <activity android:name=".features.location.PlaceAlertActivity" android:exported="false" />
+        <activity android:name=".features.location.LocationHistoryActivity" android:exported="false" />
+        <activity android:name=".features.location.LocationServicesActivity" android:exported="false" />
+
+        <activity android:name=".features.settings.SettingsActivity" android:exported="false" />
+        <activity android:name=".features.settings.ProfileActivity" android:exported="false" />
+        <activity android:name=".features.settings.ProviderSettingsActivity" android:exported="false" />
+        <activity android:name=".features.settings.AboutActivity" android:exported="false" />
+
+        <!-- v3 feature set activities (owned by the map/timers/cropper/memories/security batches). -->
+        <activity android:name=".features.love.LoveMapActivity" android:exported="false" />
+        <activity android:name=".features.timers.TimersActivity" android:exported="false" />
+        <activity android:name=".features.cropper.PhotoCropperActivity" android:exported="false" />
+        <activity android:name=".features.memories.MemoryCalendarActivity" android:exported="false" />
+        <activity android:name=".features.cycle.CycleTrackerActivity" android:exported="false" />
+        <activity android:name=".features.cycle.CycleCareActivity" android:exported="false" />
+        <!-- Launched on top of the first activity when "App lock" is enabled (never a launcher). -->
+        <activity
+            android:name=".features.security.AppLockActivity"
+            android:exported="false"
+            android:excludeFromRecents="false"
+            android:noHistory="false" />
+
+        <!-- Q-18: local daily check-in reminder. AlarmManager delivers an explicit broadcast to
+             this component (no intent-filter, not exported); no exact-alarm permission is used. -->
+        <receiver
+            android:name=".features.notify.CheckInReminderReceiver"
+            android:exported="false" />
+
+        <!-- Gap C1.7: local period/care reminder (same explicit-broadcast pattern; the alarm is
+             an inexact daily 09:00 tick, never an exact alarm). -->
+        <receiver
+            android:name=".features.notify.CycleReminderReceiver"
+            android:exported="false" />
+
+        <!-- v3: re-arms scheduled alarms and widget updates after a reboot, app update or clock change. -->
+        <receiver
+            android:name=".features.system.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".features.widget.DaysTogetherWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_days_together">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/days_together_widget_info" />
+        </receiver>
+
+        <!-- v3: second widget — partner connection, last update and pinned status (F owns the
+             provider/layout; the label is a literal so the manifest does not depend on F's
+             strings.xml). Exported because the platform discovers app widgets through it. -->
+        <receiver
+            android:name=".features.widget.CoupleWidgetProvider"
+            android:exported="true"
+            android:label="Couple">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/couple_widget_info" />
+        </receiver>
+    </application>
+</manifest>
+
+

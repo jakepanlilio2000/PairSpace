@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  v3 second widget: connection + time together + partner update + pinned status.
+  Only RemoteViews-legal views are used (LinearLayout/FrameLayout/TextView/ImageView) and no
+  FileProvider/collection service: the avatar is a bitmap pushed with setImageViewBitmap.
+  Colours are applied from the in-app palette by CoupleWidgetProvider (setInt reflection), so
+  the widget follows the light/dark theme without a values-night/colors.xml override.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:clickable="true"
+    android:background="@color/widget_bg">
+
+    <!-- Zone 1: time together + partner disc -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_days"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="26sp"
+                android:maxLines="1"
+                android:fontFamily="sans-serif-light"
+                android:textColor="@color/widget_primary"
+                android:text="@string/widget_days_none" />
+
+            <TextView
+                android:id="@+id/widget_since"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="@color/widget_text_soft"
+                android:text="@string/home_days_together" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/widget_partner_avatar"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:scaleType="centerCrop"
+            android:contentDescription="@string/widget_couple" />
+    </LinearLayout>
+
+    <!-- Zone 2: connection status, latest update, pinned status -->
+    <TextView
+        android:id="@+id/widget_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textSize="12sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/widget_text"
+        android:text="@string/widget_none" />
+
+    <TextView
+        android:id="@+id/widget_update"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="12sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textColor="@color/widget_text_soft"
+        android:text="@string/widget_couple_update_none" />
+
+    <TextView
+        android:id="@+id/widget_pinned"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="11sp"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:textColor="@color/widget_primary"
+        android:visibility="gone" />
+
+    <!-- Zone 3: deep-link actions (48 dp targets) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_action_timers"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:padding="4dp"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/widget_primary"
+            android:background="@color/widget_surface"
+            android:text="@string/widget_action_timers" />
+
+        <TextView
+            android:id="@+id/widget_action_story"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:padding="4dp"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/widget_primary"
+            android:background="@color/widget_surface"
+            android:text="@string/widget_action_story" />
+
+        <TextView
+            android:id="@+id/widget_action_checkin"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:padding="4dp"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/widget_primary"
+            android:background="@color/widget_surface"
+            android:text="@string/widget_action_checkin" />
+
+        <TextView
+            android:id="@+id/widget_action_status"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:padding="4dp"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/widget_primary"
+            android:background="@color/widget_surface"
+            android:text="@string/widget_action_status" />
+    </LinearLayout>
+</LinearLayout>

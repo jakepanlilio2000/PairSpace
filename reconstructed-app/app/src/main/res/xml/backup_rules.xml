@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SEC-14 (API 29-30 branch): legacy full-backup exclusions while dataExtractionRules is not
+  read by the platform. Mirrors res/xml/data_extraction_rules.xml: database, preferences,
+  photo store and diagnostics log are never included in a backup.
+-->
+<full-backup-content>
+    <exclude domain="root" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="file" path="store/" />
+    <exclude domain="file" path="diagnostics.log" />
+    <exclude domain="external" path="." />
+</full-backup-content>

@@ -1,0 +1,125 @@
+package com.pairspace.app
+
+import android.app.Application
+import com.pairspace.app.core.Logx
+import com.pairspace.app.core.SystemClock
+import com.pairspace.app.core.TokenCipher
+import com.pairspace.app.data.AppDb
+import com.pairspace.app.data.Repositories
+import com.pairspace.app.data.SettingsStore
+import com.pairspace.app.features.notify.CheckInReminders
+import com.pairspace.app.features.notify.CycleReminders
+import com.pairspace.app.features.security.AppLock
+import com.pairspace.app.features.system.WidgetRefresh
+import com.pairspace.app.providers.ProviderRegistry
+import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+
+/**
+ * Manual service locator: one database, one settings store, one provider registry.
+ * Deliberately free of dependency-injection libraries so the build stays offline-safe.
+ */
+class App : Application() {
+
+    lateinit var db: AppDb
+        private set
+    lateinit var settings: SettingsStore
+        private set
+    lateinit var repos: Repositories
+        private set
+    lateinit var providers: ProviderRegistry
+        private set
+    lateinit var io: ExecutorService
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        db = AppDb(this)
+        settings = SettingsStore(this)
+        io = Executors.newFixedThreadPool(3)
+        repos = Repositories(db, settings, SystemClock)
+        providers = ProviderRegistry(settings, repos, SystemClock, File(filesDir, "store"), this)
+        // The repository deletes attached photo files through the storage provider (SEC-07).
+        repos.storage = providers.storage
+        // v3: cold-start / resume-after-30 s app lock. One gate for every screen; screens can
+        // additionally call AppLock.requireUnlock(this) in onResume for an inline prompt.
+        runCatching { AppLock.installGate(this) }
+            .onFailure { Logx.w("Could not install the app-lock gate", it) }
+    }
+
+    override fun onTerminate() {
+        io.shutdown()
+        super.onTerminate()
+    }
+
+    /** Refreshes provider bindings after the operator changes configuration. */
+    fun refreshProviders() {
+        providers = ProviderRegistry(settings, repos, SystemClock, File(filesDir, "store"), this)
+        repos.storage = providers.storage
+    }
+
+    /**
+     * SEC-01: the complete "delete all local data" path.
+     *
+     * Order matters — every artifact the UI promises to remove is handled:
+     * 1. database rows and preferences (preferences include the encrypted bearer token),
+     * 2. app-private files: copied/staged photos under `filesDir/store`, the diagnostics log,
+     *    any tile cache, and the whole cache directory,
+     * 3. the SQLite file itself (close + delete, after `VACUUM` in [AppDb.wipe]) so deleted
+     *    rows cannot be carved out of free pages,
+     * 4. the Keystore keys, so any ciphertext that somehow survived is undecryptable,
+     * 5. the provider bindings and the scheduled alarms, rebuilt/re-armed from the cleared settings,
+     * 6. a widget refresh for every provider, so the home-screen widgets drop the couple data
+     *    immediately,
+     * 7. the app-lock state and its Keystore alias.
+     *
+     * Each step is individually guarded: a failure is logged and the remaining steps still run,
+     * because a partial wipe is worse than a complete one.
+     */
+    fun wipeAllData() {
+        runCatching {
+            (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager).cancelAll()
+        }
+        runCatching { repos.deleteAllLocalData() }
+            .onFailure { Logx.w("Wipe: could not clear database rows/preferences", it) }
+
+        runCatching {
+            File(filesDir, "store").deleteRecursively()
+            File(filesDir, "diagnostics.log").delete()
+            File(filesDir, "tiles").deleteRecursively()
+            File(cacheDir, "tiles").deleteRecursively()
+            cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+        }.onFailure { Logx.w("Wipe: could not delete app-private files", it) }
+
+        runCatching { db.deleteDatabaseFiles() }
+            .onFailure { Logx.w("Wipe: could not delete the database file", it) }
+
+        TokenCipher.deleteKeys()
+
+        // v3: no alarm may fire for a wiped install, and the app lock (plus its Keystore alias)
+        // must not survive. Both are guarded so a failure cannot abort the rest of the wipe.
+        runCatching { CheckInReminders.cancel(this) }
+            .onFailure { Logx.w("Wipe: could not cancel the check-in reminder", it) }
+        runCatching { CycleReminders.cancel(this) }
+            .onFailure { Logx.w("Wipe: could not cancel the cycle reminder", it) }
+        runCatching { AppLock.reset() }
+            .onFailure { Logx.w("Wipe: could not reset the app lock", it) }
+
+        runCatching { refreshProviders() }
+            .onFailure { Logx.w("Wipe: could not refresh providers", it) }
+
+        // v3: both widget providers (DaysTogether plus the couple-status widget when present).
+        runCatching { WidgetRefresh.requestAll(this) }
+            .onFailure { Logx.w("Wipe: could not refresh the widgets", it) }
+    }
+
+    companion object {
+        lateinit var instance: App
+            private set
+    }
+}
+
+
+

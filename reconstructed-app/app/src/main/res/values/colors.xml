@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#241D1A</color>
+    <color name="ink_soft">#6B5B54</color>
+    <color name="ink_faint">#9C8B84</color>
+    <color name="cream">#FFF8F2</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="primary">#B4553F</color>
+    <color name="primary_dark">#8E3F2E</color>
+    <color name="accent">#E9A178</color>
+    <color name="rose_soft">#F7E4DC</color>
+    <color name="line">#EDE0D8</color>
+    <color name="success">#4F7A5B</color>
+    <color name="sky">#6E93A6</color>
+    <color name="white">#FFFFFF</color>
+
+    <!--
+      Widget-only colours. RemoteViews cannot resolve theme attributes (`?attr/...`), so the
+      providers paint the real palette with `setInt`; these XML values are the initial-layout /
+      widget-picker preview fallback and have a values-night counterpart (gap 1b).
+    -->
+    <color name="widget_bg">#F7E4DC</color>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_text">#241D1A</color>
+    <color name="widget_text_soft">#6B5B54</color>
+    <color name="widget_primary">#8E3F2E</color>
+</resources>

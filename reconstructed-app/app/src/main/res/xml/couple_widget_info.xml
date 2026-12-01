@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  v3 second widget: couple status (connection, last update, pinned status).
+  Owned by the data/feature set batch; the provider class and its layout belong to the widget batch.
+
+  The widget batch (F) landed `res/layout/widget_couple.xml`, so `initialLayout`/`previewLayout`
+  now point at it (this single attribute change is the D→F handoff recorded in F_FIXES.md).
+  Only RemoteViews-legal views are used in that layout; colours come from the in-app palette.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="160dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_couple"
+    android:previewLayout="@layout/widget_couple"
+    android:description="@string/widget_couple_description"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />
+

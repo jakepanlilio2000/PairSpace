@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SEC-14: explicit backup / device-transfer exclusions for Android 12+ (API 31+).
+
+  allowBackup="false" already disables cloud backup, but device-to-device transfer is a
+  separate channel; this file states the exclusion of *every* private data store explicitly:
+  the SQLite database (messages/memories/locations), preferences (session + encrypted token),
+  the copied photo store and the diagnostics log. Nothing about the user's couple data may
+  leave the device through backup or migration.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="file" path="store/" />
+        <exclude domain="file" path="diagnostics.log" />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="file" path="store/" />
+        <exclude domain="file" path="diagnostics.log" />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

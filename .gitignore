@@ -1,0 +1,84 @@
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+keystore.properties
+signing.properties
+
+# Offline build machinery (large, machine-generated, reproducible via tools/*.ps1)
+reconstructed-app/local-m2/
+reconstructed-app/sdk/
+reconstructed-app/.gradle-home/
+reconstructed-app/.android-home/
+reconstructed-app/local.properties
+
+# C-02/M-07: Android Studio re-injects a toolchain lock that requires network provision; never
+# commit it. `.gradle-home/gradle.properties` (written by build.ps1) pins the local JDK 17.
+reconstructed-app/gradle/gradle-daemon-jvm.properties
+reconstructed-app/.gradle-home/jdks/
+
+# Build output
+reconstructed-app/app/build/
+reconstructed-app/.gradle/
+reconstructed-app/build/
+reconstructed-app/*.log
+reconstructed-app/work_apk_check/
+reconstructed-app/work_classes.txt
+
+# Analysis scratch (large selected artifact)
+work/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Kotlin session dir
+reconstructed-app/.kotlin/
+
+# Workspace-root Gradle/Android homes (created by some build invocations)
+.gradle-home/
+.android-home/
+
+# --- Phase 5 repo hygiene (agents) ---
+# Build outputs / packaged artifacts (regenerate with build.ps1; never commit)
+*.apk
+*.aab
+*.ap_
+*.dex
+artifacts/*.apk
+reconstructed-app/app/build/
+reconstructed-app/app/.cxx/
+reconstructed-app/work/buildenv/
+reconstructed-app/local-m2/
+reconstructed-app/sdk/
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+# Secrets / env
+.env
+.env.local
+*.jks
+*.keystore
+keystore.properties
+# Ephemeral runtime evidence and logs
+work/runtime/
+reconstructed-app/*.log
+
+# Generic build outputs (any module / any machine)
+local.properties
+.gradle/
+build/
+app/build/
+*.log
+*.hprof
+captures/
+

@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PairSpace</string>
+
+    <!-- Common -->
+    <string name="continue_label">Continue</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="done">Done</string>
+    <string name="delete">Delete</string>
+    <string name="close">Close</string>
+    <string name="retry">Retry</string>
+    <string name="later">Later</string>
+    <string name="settings">Settings</string>
+
+    <!-- Onboarding -->
+    <string name="welcome_title">A quiet place for the two of you</string>
+    <string name="welcome_subtitle">Share the small things — where you are, what you noticed, what you want to remember.</string>
+    <string name="welcome_begin">Begin</string>
+    <string name="welcome_have_account">I already have an account</string>
+    <string name="welcome_privacy_note">No ads. No subscriptions. Your data stays on this device unless you configure a server.</string>
+
+    <string name="login_title">Welcome back</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Password</string>
+    <string name="login_action">Sign in</string>
+    <string name="login_create">Create an account</string>
+    <string name="login_error_empty">Enter your email and password.</string>
+    <string name="login_error_invalid">That email and password do not match.</string>
+
+    <string name="register_title">Create your account</string>
+    <string name="register_email">Email</string>
+    <string name="register_password">Password (8+ characters)</string>
+    <string name="register_password_confirm">Confirm password</string>
+    <string name="register_action">Create account</string>
+    <string name="register_error_email">Enter a valid email address.</string>
+    <string name="register_error_password">Use at least 8 characters.</string>
+    <string name="register_error_mismatch">Passwords do not match.</string>
+    <string name="register_error_exists">An account with this email already exists on this device.</string>
+
+    <string name="profile_title">About you</string>
+    <string name="profile_nickname">Your name</string>
+    <string name="profile_birthday">Birthday</string>
+    <string name="profile_gender">Gender</string>
+    <string name="profile_gender_female">Female</string>
+    <string name="profile_gender_male">Male</string>
+    <string name="profile_gender_other">Prefer not to say</string>
+    <string name="profile_relationship">Relationship</string>
+    <string name="profile_relationship_couple">Couple</string>
+    <string name="profile_relationship_friends">Close friends</string>
+    <string name="profile_action">Finish setup</string>
+    <string name="profile_error_name">Tell us what to call you.</string>
+
+    <string name="bind_title">Connect with your person</string>
+    <string name="bind_subtitle">Share this invite code. When they enter it on their device, you are connected.</string>
+    <string name="bind_your_code">Your invite code</string>
+    <string name="bind_enter_code">Enter their invite code</string>
+    <string name="bind_enter_your_partner_code">Enter your partner\'s code</string>
+    <string name="bind_action">Connect</string>
+    <string name="bind_skip">Do this later</string>
+    <string name="bind_error_code">Use a 6-character invite code.</string>
+    <string name="bind_success">You are connected.</string>
+    <string name="bind_demo_note">Demo partner connected locally. No external service was contacted.</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Good to see you</string>
+    <string name="home_days_together">days together</string>
+    <string name="home_day_together">day together</string>
+    <string name="home_since">since %1$s</string>
+    <string name="home_checkin_title">Today\'s check-in</string>
+    <string name="home_checkin_done">Checked in today</string>
+    <string name="home_checkin_prompt">Send a little signal</string>
+    <string name="home_distance">You are %1$s apart</string>
+    <string name="home_distance_unknown">Share a location to see the distance</string>
+    <string name="home_weather">Weather at your place</string>
+    <string name="home_quick_chat">Chat</string>
+    <string name="home_quick_memories">Memories</string>
+    <string name="home_quick_location">Location</string>
+    <string name="home_quick_stories">Stories</string>
+    <string name="home_partner_absent">No partner connected yet</string>
+    <string name="home_connect">Connect</string>
+    <string name="home_streak">%1$d-day streak</string>
+
+    <!-- Chat -->
+    <string name="chat_title">Chat</string>
+    <string name="chat_hint">Write something</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_empty">Say something. This conversation is stored on your device.</string>
+    <string name="chat_today">Today</string>
+    <string name="chat_yesterday">Yesterday</string>
+    <string name="chat_typing">typing…</string>
+    <string name="chat_read">Read</string>
+    <string name="chat_sent">Sent</string>
+    <string name="chat_mock_notice">Local demo partner — replies are generated on this device.</string>
+    <string name="chat_menu_clear">Clear conversation</string>
+    <string name="chat_clear_confirm">Delete all messages in this conversation?</string>
+
+    <!-- Location -->
+    <string name="location_title">Where you are</string>
+    <string name="location_share_toggle">Share my location</string>
+    <string name="location_sharing_on">Sharing is on</string>
+    <string name="location_sharing_off">Sharing is off</string>
+    <string name="location_permission_needed">Location permission is needed to read your position. You can also drop a pin manually.</string>
+    <string name="location_grant">Allow location</string>
+    <string name="location_pick_manual">Use a manual pin</string>
+    <string name="location_last_seen">Last shared %1$s</string>
+    <string name="location_history">History</string>
+    <string name="location_place_alerts">Place alerts</string>
+    <string name="location_no_points">No shared locations yet.</string>
+    <string name="location_map_unconfigured">Map tiles are not configured. Add a tile URL in Provider settings; the grid below is an offline fallback.</string>
+
+    <string name="place_title">Place alerts</string>
+    <string name="place_add">Add a place</string>
+    <string name="place_name">Name</string>
+    <string name="place_radius">Radius (m)</string>
+    <string name="place_empty">No places yet. Add one to get a note when you arrive.</string>
+    <string name="place_delete_confirm">Delete this place?</string>
+    <string name="place_inside">You are inside %1$s</string>
+    <string name="place_outside">You are outside %1$s</string>
+
+    <string name="history_title">Location history</string>
+    <string name="history_empty">Nothing recorded yet.</string>
+    <string name="history_clear">Clear history</string>
+
+    <!-- Memories -->
+    <string name="memories_title">Memories</string>
+    <string name="memories_add">New memory</string>
+    <string name="memories_empty">Keep the first one — a photo, a sentence, a place.</string>
+    <string name="memory_title_hint">A title</string>
+    <string name="memory_note_hint">What happened?</string>
+    <string name="memory_place_hint">Where was it? (optional)</string>
+    <string name="memory_date">Date</string>
+    <string name="memory_photo">Add a photo</string>
+    <string name="memory_save">Save memory</string>
+    <string name="memory_delete_confirm">Delete this memory?</string>
+    <string name="memory_error_title">Give this memory a title.</string>
+    <string name="memory_saved">Saved.</string>
+
+    <!-- Stories -->
+    <string name="stories_title">Stories</string>
+    <string name="stories_add">Add a story</string>
+    <string name="stories_empty">Nothing shared in the last 24 hours.</string>
+    <string name="story_hint">One line about right now</string>
+    <string name="story_post">Share</string>
+    <string name="story_expires">Disappears in %1$s</string>
+    <string name="story_react">React</string>
+    <string name="story_reacted">You sent %1$s</string>
+    <string name="story_error_empty">Write something first.</string>
+    <string name="story_background">Background</string>
+
+    <!-- Settings -->
+    <string name="settings_profile">Profile</string>
+    <string name="settings_providers">Providers &amp; server</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_dark_mode">Dark mode</string>
+    <string name="settings_theme_system">Follow system</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notify_checkin">Check-in reminders</string>
+    <string name="settings_notify_places">Place alerts</string>
+    <!-- Gap C1.7: local heads-up before and on the predicted period start day. -->
+    <string name="settings_notify_cycle">Cycle reminders</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_export">Export my data</string>
+    <string name="settings_delete_data">Delete all local data</string>
+    <string name="settings_delete_confirm">This removes every account, message, memory and location stored by this app on this device. Continue?</string>
+    <string name="settings_about">About</string>
+    <string name="settings_edit_profile">Edit profile</string>
+    <string name="settings_signout">Sign out</string>
+    <string name="settings_ads_note">No advertising, subscriptions or in-app purchases are included in this build.</string>
+
+    <string name="providers_title">Providers &amp; server</string>
+    <string name="providers_intro">Everything here is optional. The app works fully offline with the local providers.</string>
+    <string name="providers_backend">Backend</string>
+    <string name="providers_backend_local">Local (device only)</string>
+    <string name="providers_backend_remote">Custom server (HTTP)</string>
+    <string name="providers_base_url">Server base URL</string>
+    <string name="providers_token">Access token</string>
+    <string name="providers_map">Map tiles</string>
+    <string name="providers_map_url">Tile URL template ({z}/{x}/{y})</string>
+    <string name="providers_weather">Weather</string>
+    <string name="providers_weather_mock">Sample weather (offline)</string>
+    <string name="providers_weather_openmeteo">Open-Meteo (network)</string>
+    <string name="providers_save">Apply</string>
+    <string name="providers_saved">Configuration applied.</string>
+    <string name="providers_note">Credentials are stored in app-private preferences. The build ships without any keys.</string>
+    <string name="providers_remote_unavailable">Not configured</string>
+    <string name="providers_test">Test connection</string>
+    <string name="providers_test_ok">Server answered successfully.</string>
+    <string name="providers_test_fail">Could not reach the server: %1$s</string>
+
+    <string name="about_title">About this build</string>
+    <string name="about_body">PairSpace is an independent, offline-first couples app. It contains no advertising, billing, subscription or tracking code, and it ships without credentials. Everything you write stays on this device unless you point it at a server you control.</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_analysis">Analysis notes live in the REA_ANALYSIS folder of the project.</string>
+
+    <string name="profile_saved">Profile updated.</string>
+    <string name="profile_bio">A line about you</string>
+    <string name="profile_change_photo">Change photo</string>
+    <string name="profile_photo_saved">Profile photo updated.</string>
+    <string name="profile_photo_failed">Could not update your photo.</string>
+    <string name="profile_photo_too_large">That image is larger than 12 MB. Choose a smaller photo.</string>
+    <string name="profile_photo_unreadable">Could not read that image.</string>
+
+    <string name="widget_days_together">Days together</string>
+    <!-- I-M2: "%1$d days" rendered "1 days" on day 1; the singular form now exists. -->
+    <string name="widget_days_format">%1$d days</string>
+    <string name="widget_days_format_one">%1$d day</string>
+    <string name="widget_none">Not connected</string>
+    <!-- H-4: widget copy shown instead of private text while the app lock is on. -->
+    <string name="widget_private">Private — open the app</string>
+
+    <!-- v3 content (F): couple widget, pinning, journal calendar, cropper, timers -->
+    <string name="widget_couple">Couple</string>
+    <string name="widget_couple_description">Connection, time together and the latest update</string>
+    <string name="widget_couple_connected">Connected to %1$s</string>
+    <string name="widget_couple_update_none">No update yet</string>
+    <string name="widget_couple_pinned">Pinned: %1$s</string>
+    <string name="widget_since_short">since %1$s</string>
+    <string name="widget_since_missing">Add your anniversary to count the days</string>
+    <string name="widget_days_none">—</string>
+    <string name="widget_action_timers">Timers</string>
+    <string name="widget_action_story">Story</string>
+    <string name="widget_action_checkin">Check in</string>
+    <string name="widget_action_status">Status</string>
+
+    <string name="story_photo_add">Add a photo</string>
+    <string name="story_photo_change">Change photo</string>
+    <string name="story_photo_remove">Remove photo</string>
+    <string name="story_pin">Pin status</string>
+    <string name="story_pinned">Pinned</string>
+    <string name="story_unpin">Unpin</string>
+    <string name="story_pin_save">Set status</string>
+    <string name="story_pin_hint">Pin a status for both of you</string>
+    <string name="stories_pinned_title">Pinned status</string>
+    <string name="stories_pinned_since">Pinned %1$s</string>
+    <string name="story_pin_needs_text">Add a few words to pin this story.</string>
+    <string name="memory_milestone_hint">Milestone (optional)</string>
+    <string name="memory_milestone_label">Milestone</string>
+    <string name="memory_milestone_set">Set milestone</string>
+    <string name="memory_milestone_clear">Clear milestone</string>
+
+    <string name="memories_calendar">Calendar</string>
+    <string name="calendar_title">Memory calendar</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_previous">Previous month</string>
+    <string name="calendar_next">Next month</string>
+    <string name="calendar_day_empty">Nothing saved on this day.</string>
+    <string name="calendar_add_for_day">Add a memory on this day</string>
+    <string name="calendar_photo_indicator">Has photos</string>
+    <string name="calendar_legend_memories">Memories</string>
+    <string name="calendar_legend_stories">Stories</string>
+    <string name="calendar_month_empty">Nothing saved this month</string>
+    <string name="calendar_story_photo">Photo story</string>
+    <string name="calendar_month_label">%1$s %2$d</string>
+
+    <string name="timer_title">Timers</string>
+    <string name="timer_together">Time together</string>
+    <string name="timer_next_anniversary">Next anniversary</string>
+    <string name="timer_countdowns">Countdowns</string>
+    <string name="timer_add">Add a countdown</string>
+    <string name="timer_label_hint">Countdown name</string>
+    <string name="timer_date_value">Date: %1$s</string>
+    <string name="timer_empty">No countdowns yet. Add a reunion, a trip, a date.</string>
+    <string name="timer_arrived">That date has arrived.</string>
+    <string name="timer_to_go">to go</string>
+    <string name="timer_no_anniversary">Add your anniversary in Edit profile to count the days.</string>
+    <string name="timer_delete_confirm">Delete this countdown?</string>
+    <string name="timer_edit">Edit countdown</string>
+
+    <string name="crop_title">Crop photo</string>
+    <string name="crop_square">Square</string>
+    <string name="crop_portrait">4:5</string>
+    <string name="crop_wide">16:9</string>
+    <string name="crop_free">Original</string>
+    <string name="crop_use">Use photo</string>
+    <string name="crop_failed">Could not crop that photo.</string>
+    <string name="crop_hint">Pinch to zoom, drag to position.</string>
+
+    <string name="home_pinned_label">Pinned</string>
+    <string name="home_pinned_unpin">Unpin</string>
+    <string name="home_pinned_change">Change</string>
+    <string name="home_timer_open">Open timers</string>
+    <string name="home_journal">Journal</string>
+    <string name="home_journal_subtitle">Every memory, by the day it happened</string>
+    <string name="home_calendar">Memory calendar</string>
+    <string name="home_timers">Timers</string>
+    <string name="home_timers_subtitle">Time together and countdowns</string>
+    <string name="home_cycle">Cycle tracker</string>
+    <string name="home_cycle_care">Partner care view</string>
+    <string name="home_cycle_subtitle">Periods, symptoms, sharing</string>
+    <string name="home_cycle_care_subtitle">What your partner can see</string>
+    <string name="home_distance_label">Distance</string>
+    <string name="home_distance_simulated">demo partner position</string>
+    <string name="home_love_map">Love map</string>
+    <string name="home_love_map_subtitle">Trips, pins and the trail</string>
+    <string name="home_timer_add_short">Add a countdown</string>
+
+    <string name="notify_channel_places">Place alerts</string>
+    <string name="notify_channel_checkin">Check-in</string>
+    <string name="notify_channel_cycle">Cycle reminders</string>
+    <string name="notify_place_enter">You arrived at %1$s</string>
+    <string name="notify_checkin">Time for your daily check-in</string>
+</resources>
+
+
+

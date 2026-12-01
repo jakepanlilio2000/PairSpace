@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Two interlocking rings: a pair, not a generic heart. -->
+    <path
+        android:pathData="M38,28a18,18 0 1,0 0,36a18,18 0 1,0 0,-36z"
+        android:strokeColor="#B4553F"
+        android:strokeWidth="5"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M58,32a18,18 0 1,0 0,36a18,18 0 1,0 0,-36z"
+        android:strokeColor="#E9A178"
+        android:strokeWidth="5"
+        android:fillColor="#00000000" />
+</vector>
