@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.money
 
+import com.pairspace.app.domain.CurrencyCatalog
+
 import android.content.Context
 import com.pairspace.app.domain.ExpenseEntry
 import com.pairspace.app.domain.ExpenseSplit
@@ -159,6 +161,8 @@ class MoneyStore(context: Context) {
         private const val KEY_GOALS = "goals"
 
         /** Currencies offered by the form; [ExpenseSplit] still understands any ISO code. */
-        val OFFERED_CURRENCIES = listOf("CNY", "USD", "EUR", "JPY")
+        val OFFERED_CURRENCIES: List<String> get() = CurrencyCatalog.commonFirst().map { it.code }
     }
 }
+
+

@@ -113,6 +113,21 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_SHARE_LOCATION, false)
         set(value) = prefs.edit().putBoolean(KEY_SHARE_LOCATION, value).apply()
 
+    // ------------------------------------------------------- relay sync (v1.1)
+    // Default-off: a fresh install makes no relay request (G §4.9). The token is encrypted at
+    // rest with the same TokenCipher alias as the backend token.
+    var syncRelayEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SYNC_RELAY_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_SYNC_RELAY_ENABLED, value).apply()
+
+    var syncRelayUrl: String
+        get() = prefs.getString(KEY_SYNC_RELAY_URL, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_SYNC_RELAY_URL, value.trim()).apply()
+
+    var syncRelayToken: String
+        get() = TokenCipher.decrypt(prefs.getString(KEY_SYNC_RELAY_TOKEN, "").orEmpty())
+        set(value) = prefs.edit().putString(KEY_SYNC_RELAY_TOKEN, TokenCipher.encrypt(value.trim())).apply()
+
     // ------------------------------------------------------------- app lock (v3)
 
     /**
@@ -156,6 +171,44 @@ class SettingsStore(context: Context) {
         prefs.edit().remove(KEY_USER).remove(KEY_COUPLE).remove(KEY_TOKEN).apply()
     }
 
+    /**
+     * The allowlisted preferences carried by an encrypted backup (`G §1.9`), as a JSON object.
+     * The operator credential and device/session state are deliberately excluded; a future
+     * `sync_*` or `backup_*` key is excluded by default because the allowlist is explicit.
+     */
+    fun backupJson(): org.json.JSONObject {
+        val root = org.json.JSONObject()
+        for ((key, type) in BackupPrefsAllowlist.BACKUP_ALLOWLIST) {
+            if (!prefs.contains(key)) continue
+            when (type) {
+                "s" -> root.put(key, prefs.getString(key, ""))
+                "b" -> root.put(key, prefs.getBoolean(key, false))
+                "i" -> root.put(key, prefs.getInt(key, 0))
+                "l" -> root.put(key, prefs.getLong(key, 0L))
+            }
+        }
+        return root
+    }
+
+    /** Writes the allowlisted preferences from a backup; unknown/invalid entries are ignored. */
+    fun restoreBackupJson(json: org.json.JSONObject, appLockAvailable: Boolean) {
+        val editor = prefs.edit()
+        for ((key, type) in BackupPrefsAllowlist.BACKUP_ALLOWLIST) {
+            if (!json.has(key)) continue
+            when (type) {
+                "s" -> editor.putString(key, json.optString(key, ""))
+                "b" -> editor.putBoolean(key, json.optBoolean(key, false))
+                "i" -> editor.putInt(key, json.optInt(key, 0))
+                "l" -> editor.putLong(key, json.optLong(key, 0L))
+            }
+        }
+        editor.apply()
+        // A restored lock that this device cannot authenticate would lock the user out.
+        if (!appLockAvailable && prefs.getBoolean(KEY_APP_LOCK, false)) {
+            clearAppLock()
+        }
+    }
+
     fun clearAll() {
         prefs.edit().clear().apply()
     }
@@ -176,6 +229,9 @@ class SettingsStore(context: Context) {
         private const val KEY_CYCLE_REMINDER_LAST = "cycle_reminder_last_date"
         private const val KEY_ANALYTICS = "analytics_enabled"
         private const val KEY_SHARE_LOCATION = "share_location"
+        private const val KEY_SYNC_RELAY_ENABLED = "sync_relay_enabled"
+        private const val KEY_SYNC_RELAY_URL = "sync_relay_url"
+        private const val KEY_SYNC_RELAY_TOKEN = "sync_relay_token"
         private const val KEY_APP_LOCK = "app_lock_enabled"
         private const val KEY_APP_LOCK_UNLOCKED_AT = "app_lock_unlocked_at"
         private const val KEY_APP_LOCK_BACKGROUNDED_AT = "app_lock_backgrounded_at"
@@ -186,6 +242,28 @@ class SettingsStore(context: Context) {
         private val defaultMapTileUrl: String
             get() = runCatching { com.pairspace.app.BuildConfig.DEFAULT_MAP_TILE_URL }.getOrDefault("")
     }
+}
+
+/** Keys carried by a backup; the value is one of "s" (string), "b" (boolean), "i" (int), "l" (long). */
+internal object BackupPrefsAllowlist {
+    val BACKUP_ALLOWLIST: Map<String, String> = linkedMapOf(
+        "session_user" to "s",
+        "session_couple" to "s",
+        "onboarding_complete" to "b",
+        "backend_mode" to "s",
+        "backend_base_url" to "s",
+        "map_tile_url" to "s",
+        "weather_mode" to "s",
+        "theme_mode" to "s",
+        "notify_checkin" to "b",
+        "notify_places" to "b",
+        "notify_cycle" to "b",
+        "cycle_reminder_last_date" to "s",
+        "analytics_enabled" to "b",
+        "share_location" to "b",
+        "app_lock_enabled" to "b",
+        "app_lock_grace_seconds" to "i",
+    )
 }
 
 

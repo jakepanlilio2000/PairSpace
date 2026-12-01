@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.1 power upgrades: Couple Wrapped strings (docs/design/H_WIDGET_WRAPPED.md §4.9, §5.3). -->
+<resources>
+    <string name="wrapped_title">Couple Wrapped</string>
+    <string name="wrapped_subtitle">Your month and year in five cards</string>
+    <string name="wrapped_empty">Nothing to wrap yet. Draw something, check in, and come back at the end of the month.</string>
+    <string name="wrapped_sparse_note">A short history so far — the cards fill in as you use the app.</string>
+    <string name="wrapped_no_anniversary">Add your anniversary to count the days together.</string>
+    <string name="wrapped_days_together">%1$d days together</string>
+    <string name="wrapped_days_together_one">%1$d day together</string>
+    <string name="wrapped_days_together_none">Days together —</string>
+    <string name="wrapped_days_in_period">%1$d days in this period</string>
+    <string name="wrapped_days_in_period_one">%1$d day in this period</string>
+    <string name="wrapped_period_month">This month</string>
+    <string name="wrapped_period_last_month">Last month</string>
+    <string name="wrapped_period_year">This year</string>
+    <string name="wrapped_period_last_year">Last year</string>
+    <string name="wrapped_save_image">Save image</string>
+    <string name="wrapped_start_doodle">Start a doodle</string>
+    <string name="wrapped_share_unavailable">No app on this phone can share the image.</string>
+    <string name="wrapped_share_subject">Our PairSpace Wrapped</string>
+    <string name="wrapped_card_cover">Us, lately</string>
+    <string name="wrapped_card_stats">Together</string>
+    <string name="wrapped_card_places">Places</string>
+    <string name="wrapped_card_moments">Moments</string>
+    <string name="wrapped_card_money">Shared costs</string>
+    <string name="wrapped_stat_checkins">check-ins</string>
+    <string name="wrapped_stat_places">places</string>
+    <string name="wrapped_stat_memories">memories</string>
+    <string name="wrapped_stat_stories">stories</string>
+    <string name="wrapped_stat_photos">photos</string>
+    <string name="wrapped_stat_songs">songs</string>
+    <string name="wrapped_stat_capsules">capsules</string>
+    <string name="wrapped_stat_chores">chores</string>
+    <string name="wrapped_stat_distance">distance</string>
+    <string name="wrapped_stat_moods">moods</string>
+    <string name="wrapped_stat_activities">days</string>
+</resources>

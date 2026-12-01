@@ -301,6 +301,28 @@
     <string name="notify_channel_cycle">Cycle reminders</string>
     <string name="notify_place_enter">You arrived at %1$s</string>
     <string name="notify_checkin">Time for your daily check-in</string>
+    <!-- v1.1 power upgrades: live canvas widget (docs/design/H_WIDGET_WRAPPED.md §5.3). -->
+    <string name="widget_canvas">Live canvas</string>
+    <string name="widget_canvas_description">The latest doodle, with a tap to doodle back</string>
+    <string name="widget_canvas_title">Latest doodle</string>
+    <string name="widget_canvas_caption">Tap to doodle back</string>
+    <string name="widget_canvas_reply">Doodle back</string>
+    <string name="widget_canvas_empty">No doodle yet</string>
+    <string name="widget_canvas_hint">Draw something for the other phone</string>
+    <string name="widget_canvas_updated">Updated %1$s</string>
+    <string name="widget_locked_title">Your space</string>
+    <!-- mDNS discovery + QR pairing (docs/design/G_BACKUP_DISCOVERY_RELAY.md §2/§3). -->
+    <string name="pair_nearby_title">Phones on this Wi-Fi</string>
+    <string name="pair_nearby_empty">Looking for the other phone…</string>
+    <string name="pair_nearby_resolving">Resolving…</string>
+    <string name="pair_nearby_unresolved">Tap to enter the code manually</string>
+    <string name="pair_nearby_self">This phone</string>
+    <string name="pair_nearby_unsupported">Different app version — enter the code</string>
+    <string name="pair_nearby_key_changed">This phone\'s key changed — compare the code</string>
+    <string name="pair_nearby_manual_hint">Not reachable — enter the code</string>
+    <string name="pair_qr_title">Scan this code</string>
+    <string name="pair_qr_hint">The other phone can scan this, or type the eight characters.</string>
+    <string name="pair_qr_unavailable">Show the QR code once this phone has a Wi-Fi address.</string>
 </resources>
 
 

@@ -129,6 +129,10 @@ class ManifestContractTest {
         "features.postcards.PostcardsActivity",
         "features.pairing.PairingActivity",
         "features.pairing.PeersActivity",
+        // v1.1 power upgrades: encrypted backup, doodle canvas, Couple Wrapped (all private).
+        "features.backup.BackupActivity",
+        "features.doodle.DoodleActivity",
+        "features.wrapped.WrappedActivity",
     )
 
     /** Exact receiver inventory: name -> exported. */
@@ -139,6 +143,8 @@ class ManifestContractTest {
         // Gap C1.7: explicit-broadcast alarm receiver, an internal detail of the app.
         "features.notify.CycleReminderReceiver" to false,
         "features.system.BootReceiver" to false,
+        // v1.1: third widget provider (exported for APPWIDGET_UPDATE only).
+        "features.widget.LiveCanvasWidgetProvider" to true,
     )
 
     private fun mainFile(relative: String): File {
@@ -278,9 +284,9 @@ class ManifestContractTest {
     fun `only the launcher activity is exported`() {
         val activities = activityElements(manifest())
         assertEquals(
-            "pinned exactly 46 activities (20 baseline + 7 feature set + 6 beta modules + " +
+            "pinned exactly 49 activities (20 baseline + 7 feature set + 6 beta modules + " +
                 "13 roadmap screens)",
-            46,
+            49,
             activities.size,
         )
 
@@ -312,21 +318,22 @@ class ManifestContractTest {
     @Test
     fun `app widget receivers are declared once each for the update broadcast`() {
         val receivers = receiverElements(manifest())
-        assertEquals("v4 pins exactly five receivers (two widgets + three internal)", 5, receivers.size)
+        assertEquals("v1.1 pins exactly six receivers (three widgets + three internal)", 6, receivers.size)
 
         val widgetReceivers = receivers.filter {
             it.componentName().endsWith("WidgetProvider")
         }
         assertEquals(
-            "expected DaysTogetherWidgetProvider + CoupleWidgetProvider, had " +
+            "expected three widget providers, had " +
                 widgetReceivers.map { it.componentName() },
-            2,
+            3,
             widgetReceivers.size,
         )
         assertEquals(
             setOf(
                 "features.widget.DaysTogetherWidgetProvider",
                 "features.widget.CoupleWidgetProvider",
+                "features.widget.LiveCanvasWidgetProvider",
             ),
             widgetReceivers.map { it.componentName() }.toSet(),
         )
@@ -428,7 +435,13 @@ class ManifestContractTest {
             }
         }
         assertEquals("no services are declared", 0, doc.getElementsByTagName("service").length)
-        assertEquals("no providers are declared", 0, doc.getElementsByTagName("provider").length)
+        // v1.1: exactly one framework content provider (the Wrapped PNG share endpoint).
+        val providers = doc.getElementsByTagName("provider")
+        assertEquals("exactly one provider is declared", 1, providers.length)
+        val provider = providers.item(0) as Element
+        assertEquals("the share provider is not exported", "false", provider.android("exported"))
+        assertEquals("the share provider grants one read URI per share", "true", provider.android("grantUriPermissions"))
+        assertTrue("the share provider authority must end with .share", (provider.android("authorities") ?: "").endsWith(".share"))
     }
 
     @Test

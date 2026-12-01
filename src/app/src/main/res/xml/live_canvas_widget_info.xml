@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Live canvas widget (docs/design/H_WIDGET_WRAPPED.md §2). Home screen only: API 29+ has no
+  keyguard widget host. updatePeriodMillis is 0 on purpose — the widget is provider-driven
+  (WidgetRefresh.requestAll) and never polls.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="180dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_live_canvas"
+    android:previewLayout="@layout/widget_live_canvas"
+    android:description="@string/widget_canvas_description"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "service": "pairspace-relay/1",
+  "endpoints": {
+    "push": "/v1/sync/push",
+    "pull": "/v1/sync/pull",
+    "ack": "/v1/sync/ack",
+    "health": "/v1/sync/health"
+  },
+  "limits": {
+    "maxBoxBytes": 61472,
+    "maxBodyBytes": 98304,
+    "maxResponseBytes": 524288,
+    "maxFramesPerRecipient": 64,
+    "maxBytesPerRecipient": 1048576,
+    "globalMaxFrames": 4096,
+    "globalMaxBytes": 67108864,
+    "pullMax": 4,
+    "ttlSeconds": 604800,
+    "maxTtlSeconds": 2592000,
+    "leaseSeconds": 60,
+    "maxDeliveries": 2,
+    "pushPerMinute": 30,
+    "pushBurst": 10,
+    "pullPerMinute": 60,
+    "pullBurst": 20,
+    "ackPerMinute": 120,
+    "perIpPerMinute": 240,
+    "maxConcurrency": 64
+  },
+  "fixtures": {
+    "push": {
+      "v": 1,
+      "from": "9f0c1a2b3c4d5e6f",
+      "to": "0a1b2c3d4e5f6071",
+      "frameId": "8e2f0a1b9c3d4e5f6a7b8c9d0e1f2a3b",
+      "exp": 1790600000,
+      "box": "AbCd"
+    },
+    "pull": {
+      "v": 1,
+      "fp": "0a1b2c3d4e5f6071",
+      "max": 4,
+      "since": 1790000000000
+    },
+    "ack": {
+      "v": 1,
+      "fp": "0a1b2c3d4e5f6071",
+      "ids": ["8e2f0a1b9c3d4e5f6a7b8c9d0e1f2a3b"]
+    },
+    "health": {
+      "v": 1,
+      "ok": true,
+      "service": "pairspace-relay/1"
+    },
+    "error": {
+      "v": 1,
+      "ok": false,
+      "code": "bad_request",
+      "message": "malformed request"
+    },
+    "pullResponse": {
+      "v": 1,
+      "ok": true,
+      "frames": [
+        {
+          "frameId": "8e2f0a1b9c3d4e5f6a7b8c9d0e1f2a3b",
+          "from": "9f0c1a2b3c4d5e6f",
+          "receivedAt": 1790000000000,
+          "exp": 1790600000,
+          "box": "AbCd"
+        }
+      ],
+      "more": false,
+      "cursor": 1790000000000,
+      "serverTime": 1790000000123
+    }
+  }
+}

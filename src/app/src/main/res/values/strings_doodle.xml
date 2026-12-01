@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.1 power upgrades: doodle canvas strings (docs/design/H_WIDGET_WRAPPED.md §5.3). -->
+<resources>
+    <string name="doodle_title">Doodle</string>
+    <string name="doodle_subtitle">Draw something for the other phone</string>
+    <string name="doodle_hint">Draw something for the other phone</string>
+    <string name="doodle_background_paper">Paper</string>
+    <string name="doodle_background_none">None</string>
+    <string name="doodle_undo">Undo</string>
+    <string name="doodle_redo">Redo</string>
+    <string name="doodle_clear">Clear</string>
+    <string name="doodle_clear_confirm">Remove every stroke from this canvas? You can undo it once.</string>
+    <string name="doodle_add_photo">Add photo</string>
+    <string name="doodle_remove_photo">Remove photo</string>
+    <string name="doodle_save">Save to the widget</string>
+    <string name="doodle_delete">Delete</string>
+    <string name="doodle_delete_confirm">Delete this canvas from this phone?</string>
+    <string name="doodle_empty">Draw something first.</string>
+    <string name="doodle_saved">Saved. The widget shows it now.</string>
+    <string name="doodle_too_large">This drawing is too large to save.</string>
+    <string name="doodle_save_failed">That drawing could not be saved.</string>
+    <string name="doodle_crop_failed">That photo could not be used.</string>
+    <string name="doodle_canvas_full">The canvas is full — undo a stroke or save.</string>
+    <string name="doodle_colour_1">Ink</string>
+    <string name="doodle_colour_2">Terracotta</string>
+    <string name="doodle_colour_3">Plum</string>
+    <string name="doodle_colour_4">Teal</string>
+    <string name="doodle_colour_5">Amber</string>
+    <string name="doodle_colour_6">Moss</string>
+    <string name="doodle_colour_7">Sky</string>
+    <string name="doodle_colour_8">Violet</string>
+    <string name="doodle_width_fine">Fine</string>
+    <string name="doodle_width_medium">Medium</string>
+    <string name="doodle_width_bold">Bold</string>
+</resources>

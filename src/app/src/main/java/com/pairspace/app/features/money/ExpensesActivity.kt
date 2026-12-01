@@ -15,6 +15,7 @@ import android.widget.TextView
 import com.pairspace.app.core.Ids
 import com.pairspace.app.core.TimeFmt
 import com.pairspace.app.domain.ExpenseEntry
+import com.pairspace.app.domain.CurrencyCatalog
 import com.pairspace.app.domain.ExpenseSplit
 import com.pairspace.app.domain.Payer
 import com.pairspace.app.features.security.ScreenCaptureGuard
@@ -44,6 +45,7 @@ class ExpensesActivity : BaseActivity() {
     private lateinit var goalsList: LinearLayout
     private lateinit var expensesList: LinearLayout
     private lateinit var currencyChoices: LinearLayout
+    private lateinit var currencyLabel: android.widget.TextView
     private lateinit var payerChoices: LinearLayout
     private lateinit var dateButton: TextView
     private lateinit var descriptionInput: EditText
@@ -147,9 +149,13 @@ class ExpensesActivity : BaseActivity() {
         card.addView(choiceScroller(currencyChoices))
         fillChoices(
             currencyChoices,
-            MoneyStore.OFFERED_CURRENCIES.map { it to it },
+            CurrencyCatalog.COMMON.map { it to it },
             { formCurrency },
         ) { picked -> formCurrency = picked }
+        currencyLabel = ui.text("", 13f, palette.inkSoft)
+        card.addView(currencyLabel)
+        card.addView(ui.secondaryButton("All currencies (ISO 4217)…") { showCurrencyPicker() })
+        updateCurrencyLabel()
 
         card.addView(ui.space(6))
         card.addView(ui.label("Who paid"))
@@ -539,7 +545,7 @@ class ExpensesActivity : BaseActivity() {
         content.addView(ui.label("Cap"))
         content.addView(input)
         content.addView(ui.text("The cap covers one calendar month.", 12f, palette.inkFaint))
-        fillChoices(currencyRow, MoneyStore.OFFERED_CURRENCIES.map { it to it }, { currency }) {
+        fillChoices(currencyRow, CurrencyCatalog.COMMON.map { it to it }, { currency }) {
             currency = it
         }
         ui.confirmWithView(
@@ -579,7 +585,7 @@ class ExpensesActivity : BaseActivity() {
         content.addView(ui.label("Currency"))
         val currencyRow = ui.horizontal()
         content.addView(choiceScroller(currencyRow))
-        fillChoices(currencyRow, MoneyStore.OFFERED_CURRENCIES.map { it to it }, { currency }) {
+        fillChoices(currencyRow, CurrencyCatalog.COMMON.map { it to it }, { currency }) {
             currency = it
         }
         ui.confirmWithView(
@@ -664,4 +670,50 @@ class ExpensesActivity : BaseActivity() {
         const val KEY_PAYER = "money_draft_payer"
         const val KEY_DATE = "money_draft_date"
     }
+    /** Searchable ISO 4217 picker: one chip row cannot sensibly hold every currency. */
+    private fun showCurrencyPicker() {
+        val container = ui.vertical(16)
+        val search = android.widget.EditText(this).apply {
+            hint = "Search code or name"
+            setSingleLine(true)
+        }
+        container.addView(search)
+        val list = android.widget.ListView(this)
+        container.addView(list, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(360)))
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("Currency")
+            .setView(container)
+            .setNegativeButton("Cancel", null)
+            .create()
+        var shown = CurrencyCatalog.commonFirst()
+        fun bind(rows: List<CurrencyCatalog.Currency>) {
+            list.adapter = android.widget.ArrayAdapter(
+                this@ExpensesActivity, android.R.layout.simple_list_item_1, rows.map { it.label },
+            )
+        }
+        bind(shown)
+        list.setOnItemClickListener { _, _, position, _ ->
+            val picked = shown.getOrNull(position)?.code ?: return@setOnItemClickListener
+            formCurrency = picked
+            updateCurrencyLabel()
+            dialog.dismiss()
+        }
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                shown = CurrencyCatalog.search(s?.toString().orEmpty())
+                bind(shown)
+            }
+        })
+        dialog.show()
+    }
+
+    private fun updateCurrencyLabel() {
+        if (::currencyLabel.isInitialized) {
+            currencyLabel.text = "${formCurrency} · ${CurrencyCatalog.name(formCurrency)}"
+        }
+    }
 }
+
+

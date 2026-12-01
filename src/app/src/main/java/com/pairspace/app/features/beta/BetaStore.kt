@@ -90,6 +90,30 @@ class BetaStore(context: Context) {
         prefs.edit().clear().apply()
     }
 
+    /**
+     * Restores a backup's `pairspace_beta` snapshot (`G §1.9`): the store is cleared first, then
+     * only `JSONObject` values are written, capped at 512 keys / 256 KiB so a hostile archive
+     * cannot bloat the preferences file.
+     */
+    fun importAll(json: org.json.JSONObject): Int {
+        prefs.edit().clear().apply()
+        var written = 0
+        var bytes = 0
+        for (module in json.keys()) {
+            val body = json.optJSONObject(module) ?: continue
+            for (key in body.keys()) {
+                if (written >= MAX_IMPORT_KEYS) return written
+                val value = body.optJSONObject(key) ?: continue
+                val serialized = value.toString()
+                bytes += serialized.length
+                if (bytes > MAX_IMPORT_BYTES) return written
+                prefs.edit().putString(slot(module, key), serialized).apply()
+                written++
+            }
+        }
+        return written
+    }
+
     private fun slot(module: String, key: String): String = module + SEPARATOR + key
 
     companion object {
@@ -101,5 +125,9 @@ class BetaStore(context: Context) {
         const val MODULE_LISTS = "lists"
 
         private const val SEPARATOR = "."
+
+        /** Caps for [importAll]: 512 keys / 256 KiB serialised (G §1.9). */
+        private const val MAX_IMPORT_KEYS = 512
+        private const val MAX_IMPORT_BYTES = 256 * 1024
     }
 }

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Live canvas widget: the locked / empty surface (docs/design/H_WIDGET_WRAPPED.md §2.3/§2.5).
+  There is deliberately NO ImageView in this layout: attaching private pixels is structurally
+  impossible, not merely discouraged.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_canvas_placeholder_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="12dp"
+    android:clickable="true"
+    android:background="@color/widget_bg">
+
+    <TextView
+        android:id="@+id/widget_canvas_placeholder_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textSize="15sp"
+        android:maxLines="1"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/widget_primary"
+        android:text="@string/widget_locked_title" />
+
+    <TextView
+        android:id="@+id/widget_canvas_placeholder_body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:textSize="12sp"
+        android:maxLines="2"
+        android:textColor="@color/widget_text_soft"
+        android:text="@string/widget_private" />
+</LinearLayout>

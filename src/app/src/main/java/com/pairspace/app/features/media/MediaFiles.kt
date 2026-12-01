@@ -15,7 +15,12 @@ import java.io.File
  * paths (exactly like `memories.photos`), never the bytes. A wipe deletes all three directories
  * recursively. None of the three is a preferences key, so no `BetaStore`-style registry is needed.
  */
-enum class MediaKind(val dir: String) { ALBUM("albums"), CAPSULE("capsules"), POSTCARD("postcards") }
+enum class MediaKind(val dir: String) {
+    ALBUM("albums"),
+    CAPSULE("capsules"),
+    POSTCARD("postcards"),
+    DOODLE("doodles"),
+}
 
 object MediaFiles {
 

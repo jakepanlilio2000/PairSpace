@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import com.pairspace.app.R
+import com.pairspace.app.features.backup.BackupActivity
 import com.pairspace.app.ui.BaseActivity
 import com.pairspace.app.ui.Ui
 
@@ -52,6 +53,12 @@ class WelcomeActivity : BaseActivity() {
         })
         content.addView(ui.ghostButton(getString(R.string.welcome_have_account)) {
             startActivity(Intent(this@WelcomeActivity, LoginActivity::class.java))
+        })
+        // v1.1: restore an encrypted backup on a fresh install (SAF open is launched by the screen).
+        content.addView(ui.ghostButton("Restore from backup") {
+            startActivity(Intent(this@WelcomeActivity, BackupActivity::class.java).apply {
+                putExtra(BackupActivity.EXTRA_MODE, BackupActivity.MODE_RESTORE)
+            })
         })
         content.addView(ui.space(18))
         content.addView(ui.text(getString(R.string.welcome_privacy_note), 12f, palette.inkFaint))

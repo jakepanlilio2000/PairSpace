@@ -126,4 +126,12 @@ class WidgetRedactionTest {
         assertEquals(180, WidgetSizeBucket.COMPACT_MAX_WIDTH_DP)
         assertEquals(100, WidgetSizeBucket.COMPACT_MAX_HEIGHT_DP)
     }
+
+    // ---------------------------------------------------------------- canvas pixels
+
+    @Test
+    fun `the canvas bitmap is never decoded attached or counted while locked`() {
+        assertFalse("locked must never decode a canvas bitmap", WidgetRedaction.showsCanvasBitmap(locked = true))
+        assertTrue("unlocked may decode", WidgetRedaction.showsCanvasBitmap(locked = false))
+    }
 }

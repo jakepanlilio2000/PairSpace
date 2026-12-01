@@ -12,8 +12,35 @@ plus serverless LAN pairing. Everything runs on the phone. There is no account s
 pipeline and no advertising: the app ships with empty provider defaults and only talks to a server
 you configure yourself.
 
-Current status: **1.0.1-beta, early and actively developed.** 723 JVM tests across 54 classes, 0 failures.
+Current status: **1.1.0, early and actively developed.** 816 JVM tests across 65 classes, 0 failures.
 
+
+### v1.1 Power Upgrades
+
+- **Encrypted backup and restore.** *Settings → Encrypted backup* streams a sealed `PSBK1` archive
+  into a document you choose (or shares the ciphertext through the system share sheet), and
+  *Welcome → Restore from backup* brings it back: staged, hash-verified, swapped atomically and
+  rolled back on any failure, with a durable marker so an interrupted swap recovers on the next
+  start. Field-encrypted prose is rewritten into a portable passphrase-derived envelope on export
+  and re-encrypted under the new device's Keystore on restore.
+- **LAN discovery and QR pairing.** *Pair a phone* advertises and discovers `_pairspace._tcp.` on
+  the same Wi-Fi and shows a scannable QR (`pairspace://pair/1?c=…&e=…&f=…`) drawn by the app's own
+  pure-Kotlin QR encoder (byte mode, ECC M, versions 1–10). Discovery and QR only prefill the invite:
+  the eight-character code, the six-digit safety comparison and the subnet warning still decide.
+- **Doodle canvas.** Finger drawing with eight brush colours, three widths, undo/redo, an undoable
+  clear and a square photo import (SAF + the existing cropper); saved as a bounded PNG/WebP under
+  `filesDir/doodles` with preferences-only metadata and a `doodles` export key.
+- **Live canvas widget.** A third home-screen widget shows the latest canvas and opens the editor
+  ("tap to reply"). With the app lock on it renders a neutral placeholder — it never touches the
+  canvas store, never decodes a bitmap and the placeholder layout has no `ImageView` at all.
+- **Couple Wrapped.** A month or year story rendered as five Canvas cards (days together, check-in
+  streak, places and distance, moments and top moods, shared costs and chores) with leap-year-aware
+  periods, currency-correct money formatting and a shareable 1080 × 1920 PNG through a hand-written
+  read-only content provider (AndroidX is not used).
+- **Zero-knowledge relay (optional, operator-hosted).** The repo-root `relay/` directory is a
+  single-file Node 20 server with Dockerfile and deploy notes: it routes opaque, already-sealed
+  frames by fingerprint, needs no accounts, holds no key and logs no payload. The app's relay client
+  is default-off and HTTPS-only (loopback excepted by the shipped network-security config).
 ## Why PairSpace?
 
 - **No ads, no billing, no subscriptions.** There is no ad placement, purchase flow or paywall in the
@@ -252,7 +279,7 @@ unless release signing credentials are supplied through the environment.
 
 ## Status & license
 
-Early, actively developed. Version `1.0.1-beta`; the roadmap surfaces are implemented and the open
+Early, actively developed. Version `1.1.0`; the roadmap surfaces and the v1.1 power upgrades are implemented and the open
 items are listed under “Roadmap status”, and the beta modules remain local-only and may still change.
 
 

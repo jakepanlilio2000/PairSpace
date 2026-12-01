@@ -28,6 +28,22 @@ object FieldCipher {
     fun decrypt(stored: String): String = TokenCipher.decryptField(stored)
 
     fun isEncrypted(stored: String): Boolean = TokenCipher.isEncrypted(stored)
+
+    /**
+     * Strict classification for the encrypted-backup pipeline
+     * (`docs/design/G_BACKUP_DISCOVERY_RELAY.md` §1.6): an empty value stays empty, a legacy
+     * plaintext value is [FieldValue.Plain], an `enc:v1:` value that opens is
+     * [FieldValue.Encrypted], and an `enc:v1:` value whose Keystore key is gone is
+     * [FieldValue.Undecryptable] instead of silently becoming "".
+     */
+    fun decryptStrict(stored: String): FieldValue = TokenCipher.decryptFieldStrict(stored)
+}
+
+/** Result of [FieldCipher.decryptStrict]. */
+sealed interface FieldValue {
+    data class Plain(val text: String) : FieldValue
+    data class Encrypted(val text: String) : FieldValue
+    data object Undecryptable : FieldValue
 }
 
 

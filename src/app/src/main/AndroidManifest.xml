@@ -103,6 +103,12 @@
         <activity android:name=".features.pairing.PairingActivity" android:exported="false" />
         <activity android:name=".features.pairing.PeersActivity" android:exported="false" />
 
+        <!-- v1.1 power upgrades (docs/design/G_BACKUP_DISCOVERY_RELAY.md and H_WIDGET_WRAPPED.md).
+             All three are private: no intent filter, no URI scheme, no launcher entry. -->
+        <activity android:name=".features.backup.BackupActivity" android:exported="false" />
+        <activity android:name=".features.doodle.DoodleActivity" android:exported="false" />
+        <activity android:name=".features.wrapped.WrappedActivity" android:exported="false" />
+
         <!-- Launched on top of the first activity when "App lock" is enabled (never a launcher). -->
         <activity
             android:name=".features.security.AppLockActivity"
@@ -133,6 +139,29 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- v1.1: third app widget, exported solely so the platform discovers it through the
+             APPWIDGET_UPDATE broadcast. It never polls (updatePeriodMillis = 0). -->
+        <receiver
+            android:name=".features.widget.LiveCanvasWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_canvas">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/live_canvas_widget_info" />
+        </receiver>
+
+        <!-- v1.1: read-only share endpoint for the Wrapped PNG. Not exported; the sending
+             activity grants one read URI per share (the hand-written replacement for FileProvider,
+             which is unavailable without AndroidX). -->
+        <provider
+            android:name=".features.share.ShareProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <receiver
             android:name=".features.widget.DaysTogetherWidgetProvider"

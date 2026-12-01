@@ -12,6 +12,7 @@ import com.pairspace.app.App
 import com.pairspace.app.R
 import com.pairspace.app.data.AppLockGrace
 import com.pairspace.app.data.ThemeMode
+import com.pairspace.app.features.backup.BackupActivity
 import com.pairspace.app.features.chores.ChoresActivity
 import com.pairspace.app.features.cycle.CycleCareActivity
 import com.pairspace.app.features.cycle.CycleTrackerActivity
@@ -191,6 +192,11 @@ class SettingsActivity : BaseActivity() {
                 putExtra(Intent.EXTRA_TEXT, repos.exportData())
             }
             startActivity(Intent.createChooser(intent, getString(R.string.settings_export)))
+        })
+        privacyCard.addView(ui.divider())
+        // v1.1: the encrypted, passphrase-protected backup (a separate artefact from the JSON export).
+        privacyCard.addView(ui.row("Encrypted backup", "A file only your passphrase can open") {
+            startActivity(Intent(this@SettingsActivity, BackupActivity::class.java))
         })
         privacyCard.addView(ui.divider())
         privacyCard.addView(ui.row(getString(R.string.settings_delete_data), "Irreversible on this device") {

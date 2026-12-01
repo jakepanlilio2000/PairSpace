@@ -2184,6 +2184,13 @@ class Repositories(
                 }
             }.getOrElse { JSONObject() }
         )
+        // -------------------------------------------------- v1.1: doodle canvas
+        // The export carries the metadata and the absolute path, never the bytes (same rule as
+        // albums). Guarded so a damaged canvas preference cannot abort the whole export.
+        root.put(
+            "doodles",
+            runCatching { App.instance.canvasExportArray() }.getOrElse { JSONArray() },
+        )
         // ------------------------------------------------------------ beta modules
         // Money, chores, shared lists, question decks, love languages and game night all keep
         // their records in one private JSON preference store, grouped as module -> key -> object.
