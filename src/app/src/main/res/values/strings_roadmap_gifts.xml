@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Gift vault copy. Owner: features/gifts/GiftVaultActivity.kt. -->
+<resources>
+
+    <!-- Screen -->
+    <string name="gifts_title">Gift vault</string>
+    <string name="gifts_subtitle">Ideas worth keeping.</string>
+    <string name="gifts_local_note">Private ideas never leave this device.</string>
+
+    <!-- Tabs -->
+    <string name="gifts_tab_shared">Shared wishlist</string>
+    <string name="gifts_tab_private">Gift ideas for %1$s</string>
+    <string name="gifts_partner_fallback">your partner</string>
+    <string name="gifts_private_banner">Only on this device. Private ideas are never shown to your partner and are never included in device sync.</string>
+    <string name="gifts_shared_banner">Visible to both of you.</string>
+
+    <!-- Hero -->
+    <string name="gifts_hero_headline">Ideas worth keeping</string>
+    <plurals name="gifts_hero_shared">
+        <item quantity="one">%d shared idea</item>
+        <item quantity="other">%d shared ideas</item>
+    </plurals>
+    <plurals name="gifts_hero_private">
+        <item quantity="one">%d private idea on this device</item>
+        <item quantity="other">%d private ideas on this device</item>
+    </plurals>
+
+    <!-- Lists -->
+    <string name="gifts_empty_shared">Nothing saved yet. Keep the ideas that would land.</string>
+    <string name="gifts_empty_private">No private ideas yet. Keep the surprises here — they stay on this device.</string>
+    <string name="gifts_empty_action">Add a gift idea</string>
+    <string name="gifts_show_more">Show more</string>
+
+    <!-- Actions -->
+    <string name="gifts_action_add">Add a gift idea</string>
+    <string name="gifts_action_edit">Edit</string>
+    <string name="gifts_action_delete">Delete</string>
+    <string name="gifts_action_bought">Mark bought</string>
+    <string name="gifts_action_wrapped">Mark wrapped</string>
+    <string name="gifts_action_given">Mark given</string>
+    <string name="gifts_action_save">Save idea</string>
+
+    <!-- Editor -->
+    <string name="gifts_editor_new_shared">New shared idea</string>
+    <string name="gifts_editor_new_private">New private idea</string>
+    <string name="gifts_editor_edit">Edit gift idea</string>
+    <string name="gifts_editor_target_shared">This will be visible to both of you.</string>
+    <string name="gifts_editor_target_private">This stays on this device only.</string>
+    <string name="gifts_field_title">Name</string>
+    <string name="gifts_title_hint">Cozy hoodie</string>
+    <string name="gifts_field_note">Details</string>
+    <string name="gifts_note_hint">Size, brand, favourite snacks</string>
+    <string name="gifts_field_url">Link</string>
+    <string name="gifts_url_hint">https://…</string>
+    <string name="gifts_field_price">Price note</string>
+    <string name="gifts_price_hint">Around 30 (optional)</string>
+    <string name="gifts_field_occasion">Occasion</string>
+    <string name="gifts_occasion_hint">Birthday, anniversary (optional)</string>
+    <string name="gifts_field_date">Occasion date</string>
+    <string name="gifts_date_none">No date</string>
+    <string name="gifts_date_hint">Optional — keep the date you have in mind.</string>
+    <string name="gifts_action_clear_date">Clear date</string>
+
+    <!-- Row meta -->
+    <string name="gifts_occasion_meta">Occasion: %1$s</string>
+    <string name="gifts_date_meta">For %1$s</string>
+    <string name="gifts_link_meta">Link: %1$s</string>
+
+    <!-- Messages -->
+    <string name="gifts_title_required">Give the gift idea a name.</string>
+    <string name="gifts_save_failed">Could not save the gift idea.</string>
+    <string name="gifts_saved">Gift idea saved</string>
+    <string name="gifts_state_failed">Could not update the gift idea.</string>
+    <string name="gifts_delete_title">Delete this idea?</string>
+    <string name="gifts_delete_message">%1$s is removed from this device.</string>
+    <string name="gifts_delete_action">Delete</string>
+
+</resources>
