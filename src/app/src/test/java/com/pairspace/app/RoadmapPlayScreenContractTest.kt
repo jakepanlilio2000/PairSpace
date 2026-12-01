@@ -276,7 +276,7 @@ class RoadmapPlayScreenContractTest {
                 "clo" + "ned",
                 "original" + " app",
                 "dex" + " scan",
-                "couple" + "360-rebuild",
+                "couple" + "360-" + "re" + "build",
                 "couple" + "360",
             ).joinToString("|"),
             RegexOption.IGNORE_CASE,

@@ -10,9 +10,11 @@ providers, tables or routes change.
   `src/app/src/test/java/com/pairspace/app/`.
 - Manifest: `src/app/src/main/AndroidManifest.xml`.
 
-> **Scope honesty.** The couples feature set in §1 is implemented and tested. The larger
-> "super-app catalogue" in §6 is **not implemented** — do not point changes at files that do not
-> exist, and do not describe roadmap items as shipped.
+> **Scope honesty.** Both the couples feature set and the roadmap surfaces (hub, recipes/meal
+> planner, gift vault, watch party, co-working, virtual pet, repair journeys, albums, time capsules,
+> song of the day, voice/video postcards, LAN pairing UI, lock-screen redaction) are implemented and
+> tested in `1.0.1-beta`. §6 lists what is deliberately still open — remote sync, the v7 `peers`
+> table, and a platform keyguard host. Do not describe an open item as shipped.
 
 ## 1. Feature → file map (implemented)
 
@@ -39,6 +41,19 @@ providers, tables or routes change.
 | Beta | Daily question decks and two-sided reveals | `<src>/features/decks/QuestionDeckActivity.kt` | `<src>/domain/QuestionDeck.kt`, `<src>/features/beta/BetaStore.kt` | `pairspace_beta` prefs (module `decks`) | `QuestionDeckTest` |
 | Beta | Love languages quiz, tanks, weekly goal | `<src>/features/lovelang/LoveLanguageActivity.kt` | `<src>/domain/LoveTank.kt`, `<src>/features/beta/BetaStore.kt` | `pairspace_beta` prefs (module `lovelang`) | `LoveTankTest` |
 | Beta | Game night card decks and daily streak | `<src>/features/games/GameNightActivity.kt` | `<src>/domain/GameDeck.kt`, `<src>/features/beta/BetaStore.kt` | `pairspace_beta` prefs (module `games`) | `GameDeckTest` |
+| Roadmap | Explore hub: four groups, twelve tiles, three entry rows (Home / You / Settings) | `<src>/features/hub/RoadmapHubActivity.kt`, `res/values/strings_roadmap_hub.xml` | `MainActivity.OPEN_EXPLORE` + `pendingOpen`, Settings Explore/Security rows | — | `RoadmapNavContractTest` |
+| Roadmap | Recipes, weekly meal planner, grocery diff | `<src>/features/recipes/{RecipesActivity,RecipeDraft}.kt` | `<src>/domain/MealPlan.kt`, `Repositories.recipe*/setPlanSlot/groceryDiff/addMissingToGrocery` | `recipes`, `meal_plans` (`FieldCipher`) | `MealPlanTest`, `RecipeDraftTest` |
+| Roadmap | Gift vault with shared/private visibility | `<src>/features/gifts/GiftVaultActivity.kt` | `<src>/domain/GiftVault.kt`, `Repositories.gift*` | `gifts`; PRIVATE rows are encrypted and excluded from partner/sync surfaces | `GiftVaultTest` |
+| Roadmap | Watch party: local playback log, reactions, countdown | `<src>/features/watchparty/WatchPartyActivity.kt` | `<src>/domain/WatchParty.kt`, `Repositories.watchParty*/partyEvents/appendPartyEvent` | `watch_parties`, `watch_events` | `RoadmapPlayScreenContractTest` |
+| Roadmap | Co-working room: focus blocks, breaks, daily goal/streak | `<src>/features/coworking/CoWorkingActivity.kt` | `<src>/domain/Pomodoro.kt`, `Repositories.focusConfig/saveFocusConfig/startFocusSession/finishFocusSession` | `focus_sessions`, `focus_meta` | `PomodoroTest`, `RoadmapPlayScreenContractTest` |
+| Roadmap | Virtual pet and room, care log, stages | `<src>/features/pet/VirtualPetActivity.kt` | `<src>/domain/PetState.kt`, `Repositories.pet/createPet/petCare/renamePet/setRoomTheme` | `pet_state`, `pet_events` | `PetStateTest`, `RoadmapPlayScreenContractTest` |
+| Roadmap | Conflict-repair journeys and complement jar | `<src>/features/repair/RepairJourneyActivity.kt` | `<src>/domain/Journeys.kt`, `Repositories.answerJourneyStep/answerJourneyPartnerStep/advanceJourney/abandonJourney/addAffirmation` | `journeys`, `journey_steps`, `affirmations` | `JourneysTest`, `RoadmapPlayScreenContractTest` |
+| Roadmap | LAN pairing and peer management UI (phase 2) | `<src>/features/pairing/{PairingActivity,PeersActivity}.kt` | `<src>/pairing/{LanTransport,PeerDirectory,PairingCrypto,PairingCode,FrameCodec,ReplayWindow,SyncMerge}.kt` | pairing session/peer discovery today; the persistent `peers` table is v7 (Phase 3) | `LanTransportTest`, `PairingCryptoTest`, `PairingCodeTest`, `FrameCodecTest`, `ReplayWindowTest`, `SyncMergeTest` |
+| Roadmap | Shared albums with on-this-day | `<src>/features/albums/SharedAlbumsActivity.kt` | `<src>/domain/Albums.kt`, `Repositories.album*/createAlbum/addAlbumItem`, `<src>/features/media/MediaFiles.kt` | `albums`, `album_items`; `filesDir/albums` | `AlbumsTest` |
+| Roadmap | Time capsules: sealed letters with a date gate | `<src>/features/capsules/TimeCapsuleActivity.kt` | `<src>/domain/CapsuleLock.kt`, `Repositories.capsule*/openCapsule` | `capsules`; `filesDir/capsules` | `CapsuleLockTest` |
+| Roadmap | Song of the day and history | `<src>/features/song/SongOfTheDayActivity.kt` | `<src>/domain/SongOfDay.kt`, `Repositories.song*` | `songs` | — (pure date/streak display through `TimeFmt`) |
+| Roadmap | Voice and video postcards | `<src>/features/postcards/PostcardsActivity.kt` | `<src>/domain/Postcard.kt` (`PostcardRules`), `Repositories.postcard*` | `postcards`; `filesDir/postcards`; `RECORD_AUDIO` requested lazily | `PostcardRulesTest` |
+| Roadmap | Lock-screen redaction engine and widget compact variants | `<src>/domain/{LockScreen,WidgetRedaction,WidgetSizeBucket}.kt`, `res/layout/widget_*_compact.xml` | `LockScreen.project`, `WidgetRedaction.forZone`, providers' `variantFor`; `SettingsActivity` refreshes widgets on the app-lock toggle | `lock_screen_meta` | `LockScreenTest`, `WidgetRedactionTest`, `WidgetKeyguardContractTest` |
 | Privacy | App lock, screenshot notice, boot resync, export/delete | `<src>/features/security/{AppLock,AppLockActivity,ScreenCaptureGuard}.kt`, `<src>/features/settings/SettingsActivity.kt` | `App.wipeAllData()`, `Repositories.exportData()`, `<src>/features/system/BootReceiver.kt`, `<src>/features/notify/CheckInReminderReceiver.kt` | prefs + Keystore aliases | `SecurityFixContractTest`, `ManifestContractTest`, `NetworkPolicyTest`, `ExportDeleteContractTest` |
 | Settings | Providers, theme, reminders, about | `<src>/features/settings/{Settings,ProviderSettings,About}Activity.kt` | `<src>/data/SettingsStore.kt`, `<src>/providers/{Providers,LocalProviders,RemoteProviders}.kt` | settings prefs | `HttpJsonContractTest`, `NetworkPolicyTest` |
 | UI system | Palette, components, map canvas, secure base activity | `<src>/ui/Theme.kt` (`BaseActivity`), `<src>/ui/Ui.kt`, `<src>/ui/Colorful.kt`, `<src>/ui/MapCanvas.kt` | `BaseActivity` applies palette, theme mode and the app-lock `FLAG_SECURE` | — | `ThemeManager` behaviour is covered indirectly by the contracts above |
@@ -56,20 +71,38 @@ providers, tables or routes change.
 | Day and milestone labels | `<src>/domain/Rules.kt` (`Days`) | Inclusive day count ("anniversary day is day 1"); singular/plural handled; next milestone from a fixed ladder |
 | Inbox display text | `<src>/domain/Rules.kt` (`InboxText`) | Strips internal `PLACE:`/`USER:` de-duplication markers before display |
 | Widget deep-link request codes | `<src>/features/widget/*WidgetProvider.kt` | `requestCode = appWidgetId * 16 + providerOffset + slot`, `FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE`. Couple widget: offset `0`, slots HOME 0, TIMERS 1, STORY 2, CHECKIN 3, STATUS 4, SINCE 5, PARTNER 6. Days-together widget: offset `8`, slots APP 0, TIMERS 5. Offsets keep the two providers disjoint. |
-| Export / delete registry | `<src>/data/Repositories.kt` (`exportData`), `<src>/data/Db.kt` (`TABLES` = 16 tables), `<src>/App.kt` (`wipeAllData`) | Every table in `TABLES` is wiped and, except the internal `outbox` queue, exported. Export also carries stored photo paths, milestones, the `locations.activity` column, cycle data, trips, pinned status, countdowns, inbox and the beta modules' whole JSON store under the top-level `beta` key. Wipe order: notifications → rows and preferences (including the `pairspace_beta` JSON store) → app-private files (`filesDir/store`, diagnostics, tile caches, whole cache dir) → database file → Keystore keys → alarms → app-lock reset → provider refresh → widget refresh |
+| Export / delete registry | `<src>/data/Repositories.kt` (`exportData`), `<src>/data/Db.kt` (`TABLES` = 34 tables), `<src>/App.kt` (`wipeAllData`) | Every table in `TABLES` is wiped and, except the internal `outbox` queue, exported (33 top-level JSON keys, including the roadmap objects `recipes`, `mealPlan`, `gifts`, `watchParty`, `focus`, `pet`, `journeys`, `affirmations`, `albums`, `capsules`, `songs`, `postcards`, `lockScreen` and `beta`). Export also carries stored photo paths, milestones, the `locations.activity` column, cycle data, trips, pinned status, countdowns, inbox and the beta modules' whole JSON store under the top-level `beta` key. Wipe order: notifications → rows and preferences (including the `pairspace_beta` JSON store) → app-private files (`filesDir/store`, diagnostics, tile caches, `albums`, `capsules`, `postcards`, whole cache dir) → database file → Keystore keys → alarms → app-lock reset → provider refresh → widget refresh |
 | Beta module storage | `<src>/features/beta/BetaStore.kt` | One app-private preferences file (`pairspace_beta`) holds `<module>.<key>` JSON objects; `App.beta` owns it, `App.betaExportJson()` is attached by `Repositories.exportData()` as top-level `beta`, and `App.wipeAllData()` calls `BetaStore.clearAll()`. Reads are defensive (missing/corrupt → null); modules are `money`, `chores`, `lists`, `decks`, `lovelang`, `games` |
 | Encryption at rest | `<src>/core/TokenCipher.kt`, `<src>/core/FieldCipher.kt` | AES/GCM with Android Keystore aliases `pairspace.token.v1`, `pairspace.field.v1`, `pairspace.applock.v1`; stored values use the `enc:v1:` prefix; legacy plaintext reads unchanged; decryption failure returns empty, never ciphertext |
 | Screen capture | `<src>/features/security/ScreenCaptureGuard.kt` | API 34+ only, idempotent, installed from `onResume`; skips windows that are already `FLAG_SECURE` or app-locked |
 | Boot resync | `<src>/features/system/BootReceiver.kt` | `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET`, `TIMEZONE_CHANGED`; re-arms check-in and cycle reminders and refreshes both widgets; work runs off the main thread via `goAsync()` |
 | App lock | `<src>/features/security/AppLock.kt`, `<src>/ui/Theme.kt` (`BaseActivity`) | Biometric or device-credential gate; 30 s / 1 min / 5 min re-lock grace normalised to the supported set; `FLAG_SECURE` is set in one place (the base activity) and only while the lock is enabled |
+| Meal plan | `<src>/domain/MealPlan.kt` | Monday-based week bucket, 21 slots; `dayDate` clamps an out-of-range index; ingredients are lowercased, whitespace-collapsed, quantity-only tokens dropped and a leading quantity stripped; recipe text is capped and the servings clamped 1..24; `diff`/`diffForWeek` keep required order, dedupe and ignore a deleted recipe |
+| Gift privacy | `<src>/domain/GiftVault.kt` | PRIVATE gifts are encrypted at rest **and** excluded from `partnerFacing` and `syncable`; `visibleToPartner`/`isSyncable` are the only gates the partner and pairing layers may use |
+| Capsule lock | `<src>/domain/CapsuleLock.kt` | Date-first, instant-second: `unlockDate` is authoritative and the cached `unlockAtMs` is recomputed by `normalize`; `canOpen` requires an unopened capsule, `today >= unlockDate`, `now >= unlock instant` and `now >= createdAt` (clock rollback unlocks nothing); sealed overlays read title/date only |
+| Pet state | `<src>/domain/PetState.kt` | `hunger` is a **satiety** meter (100 full, 0 starving): feeding adds, time decays 4/2/1 per hour, drift is capped at 168 h, and the yesterday/check-in mood rule runs once per local day (never on a clock rollback); `hungerLabel` reads low values as hungry |
+| Co-working / pomodoro | `<src>/domain/Pomodoro.kt` | Phases clamp to 60 s .. 90 min; a long break lands every `roundsBeforeLong` completed work rounds; elapsed is clamped at zero; the daily summary counts only completed WORK sessions that started today; the streak forgives today when it has not ended yet |
+| Repair journeys | `<src>/domain/Journeys.kt` | Four append-only templates; `advance` moves exactly one step and enters a 20-minute cool-down; `isStepAnswered` is the one gate (TOGETHER: one answer, EACH: both). The second answer is a clearly-labelled local stand-in until LAN sync (v7) |
+| Shared albums | `<src>/domain/Albums.kt` | On This Day matches `today ± 1 day` for years 1..10 back and a 29 February only matches a leap window; month buckets sort newest first; the cover falls back to the newest item; 500 items per album |
+| Postcards | `<src>/domain/Postcard.kt` (`PostcardRules`) | Clips clamp to 1..30 s; payload must be a non-empty file under 8 MiB; the waveform is 32 buckets in 16 levels and a corrupt stored value decodes to empty; a `createdAt` of 0 is never expired |
+| Lock-screen redaction | `<src>/domain/LockScreen.kt`, `<src>/domain/WidgetRedaction.kt`, `<src>/domain/WidgetSizeBucket.kt` | Two bits per card kind hold HIDDEN/TITLES_ONLY/FULL; HIDDEN renders only the fixed placeholder, TITLES_ONLY an empty body and FULL a sanitized body; `isSafe` rejects a "public" card that still carries prose. Widgets: locked ⇒ static neutral label, compact ⇒ text-only, missing host options ⇒ full layout |
+| LAN pairing | `<src>/pairing/` | ECDH P-256 + HKDF-SHA256 + AES-256-GCM; 8-char invite without look-alike characters; 6-digit SAS compared by the humans; u32 length-prefixed frames with a 64 KiB cap and `1|dir|seq` AAD; 64-frame replay window; LWW merge with tombstones. Pairing/peer screens install the capture guard; the pairing screen aborts an attempt when it is screenshotted |
 
 ## 3. Navigation & manifest map
 
 - **Launcher:** `.features.splash.SplashActivity` — the only exported activity (theme
-  `Theme.PairSpace.Splash`). All other 32 activities are `exported="false"`, including the six beta
-  module screens (`.features.money.ExpensesActivity`, `.features.chores.ChoresActivity`,
-  `.features.lists.ListsActivity`, `.features.decks.QuestionDeckActivity`,
-  `.features.lovelang.LoveLanguageActivity`, `.features.games.GameNightActivity`).
+  `Theme.PairSpace.Splash`). All other 45 activities are `exported="false"`: the 32 non-launcher
+  pre-roadmap screens (onboarding, chat, memories, stories, location, love map, timers, cropper,
+  cycle, settings, security and the six beta modules) and the 13 roadmap screens below.
+- **Roadmap activities (13, all private, no intent filters):**
+  `.features.hub.RoadmapHubActivity` (the hub), `.features.recipes.RecipesActivity`,
+  `.features.gifts.GiftVaultActivity`, `.features.watchparty.WatchPartyActivity`,
+  `.features.coworking.CoWorkingActivity`, `.features.pet.VirtualPetActivity`,
+  `.features.repair.RepairJourneyActivity`, `.features.albums.SharedAlbumsActivity`,
+  `.features.capsules.TimeCapsuleActivity`, `.features.song.SongOfTheDayActivity`,
+  `.features.postcards.PostcardsActivity`, `.features.pairing.PairingActivity` and
+  `.features.pairing.PeersActivity`. The hub is reached from one Home row, one You row and one
+  Settings row; pairing/peers are also in Settings › Security.
 - **Exported receivers (2):** `.features.widget.DaysTogetherWidgetProvider` and
   `.features.widget.CoupleWidgetProvider`, each with an `APPWIDGET_UPDATE` intent filter and a
   widget-info meta-data entry. They are exported because the platform discovers app widgets
@@ -80,14 +113,18 @@ providers, tables or routes change.
   paths; there is no `FileProvider`.
 - **Deep links:** no URI schemes and no browser entry points. Navigation from widgets and
   notifications uses explicit in-app activities with extras:
-  - `MainActivity.EXTRA_OPEN` (`"extra_open"`) = `"open_checkin"`, handled in `onCreate` and
-    `onNewIntent`.
+  - `MainActivity.EXTRA_OPEN` (`"extra_open"`) = `"open_checkin"` (focus the check-in card) or
+    `"open_explore"` (`OPEN_EXPLORE`, open the roadmap hub once), handled in `onCreate` and
+    `onNewIntent`; the value is cleared before the activity starts.
   - `StoriesActivity.EXTRA_OPEN` (`"open"`) = `"pinned"`, handled in `onCreate` to scroll to the
     pinned status section.
-- **Permissions (9):** `INTERNET`, `ACCESS_NETWORK_STATE` (only for a configured remote provider),
+- **Permissions (10):** `INTERNET`, `ACCESS_NETWORK_STATE` (only for a configured remote provider),
   `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS`, `USE_BIOMETRIC`
   (app lock), `ACTIVITY_RECOGNITION` (movement labels, requested lazily with a simulated
-  fallback), `DETECT_SCREEN_CAPTURE` (API 34+ notice), `RECEIVE_BOOT_COMPLETED` (resync).
+  fallback), `DETECT_SCREEN_CAPTURE` (API 34+ notice), `RECEIVE_BOOT_COMPLETED` (resync) and
+  `RECORD_AUDIO` (voice postcards only, requested when the user taps record; a denial keeps the
+  text and video-picker paths). There is no `CAMERA`, storage, contacts or background-location
+  permission.
 - **Network security:** `src/app/src/main/res/xml/network_security_config.xml` —
   cleartext denied by `base-config`, permitted only for `10.0.2.2`, `localhost` and `127.0.0.1`.
   Do not relax.
@@ -130,10 +167,12 @@ Hard constraints: **no network dependencies**, never add
 `gradle/gradle-daemon-jvm.properties` (JDK-25 daemon criteria). `gradle.properties` must keep
 `org.gradle.java.installations.auto-download=false`.
 
-JVM suite: **543 tests across 33 classes, expected 0 failures.** Static contracts that must be kept
+JVM suite: **723 tests across 54 classes, expected 0 failures.** Static contracts that must be kept
 in step with any change: `ManifestContractTest` (exact permission, activity and receiver sets),
 `ExportDeleteContractTest` and `ExportDeleteGapTest` (exact table, export and wipe sets),
-`NetworkPolicyTest`, `NoTrackingSdkTest`, `WidgetRouteContractTest`.
+`NetworkPolicyTest`, `NoTrackingSdkTest`, `WidgetRouteContractTest`, `WidgetDeepLinkTest`,
+`WidgetKeyguardContractTest`, `RoadmapNavContractTest` (hub shape/targets/entry rows) and
+`RoadmapPlayScreenContractTest` (the four play/connection screens).
 
 ## 5. Playbooks
 
@@ -171,13 +210,33 @@ in step with any change: `ManifestContractTest` (exact permission, activity and 
   `ManifestContractTest` and `NetworkPolicyTest`; confirm the table registry, media directories,
   preferences keys, Keystore aliases and alarms are all covered by export and wipe.
 
-## 6. Roadmap (NOT implemented — do not invent paths)
+## 6. Roadmap status (1.0.1-beta)
 
-Recipes and a meal planner, a gift vault, watch party, co-working room, virtual pet/room,
-conflict-repair journeys, shared albums, time capsules, song of the day, voice and video postcards,
-remote two-device sync, and lock-screen widgets. Each would need its own schema, UI and
-export/delete registration following §5. The six beta modules (money, chores, lists, decks, love
-languages, game night) are implemented and covered in §1; they are beta and still local-only.
+**Implemented in this release** (all private, local-first and covered by tests): the Explore hub and
+its twelve destinations — recipes + weekly meal planner + grocery diff, gift vault with shared/private
+visibility, watch party (local playback log), co-working room (focus blocks), virtual pet and room,
+conflict-repair journeys and the complement jar, shared albums with on-this-day, time capsules with a
+date lock, song of the day, voice/video postcards; plus LAN pairing phase 1–2 (crypto, transport,
+pairing/peers screens), the lock-screen redaction engine, compact/keyguard widget layouts and the
+`RECORD_AUDIO` permission for voice postcards. See `docs/design/D_INTEGRATION_AUDIT.md` for the
+integration audit and its fixes.
+
+**Still open — do not describe as shipped:**
+
+- **Remote two-device sync of content** (`B_SYNC_PAIRING.md` Phase 4): the transport, SAS pairing and
+  merge primitives exist, but no screen syncs chat/check-ins/location/roadmap records yet, and the
+  optional HTTPS provider remains a manual configuration.
+- **Persistent `peers` table and peer export/wipe** (`docs/LAN_PAIRING.md` Phase 3 persistence): the
+  pairing/peers screens work with an in-memory one-peer session; the table is v7 work together with
+  its exact export/wipe registration.
+- **Keyguard widget host**: `widgetCategory="home_screen|keyguard"` and compact layouts are declared,
+  but Android removed the third-party keyguard host in API 21 and `minSdk` is 29; the redaction
+  engine is ready for the platform's public/glance surface, which is a platform capability.
+- **Watch-party / co-working real-time sharing**: both are local logs in this phase and the UI says
+  so; no streaming, media library or background sync service is bundled.
+
+The six beta modules (money, chores, lists, decks, love languages, game night) remain implemented and
+are covered in §1; they are beta and still local-only.
 
 
 ## 8. Licensing
@@ -187,12 +246,16 @@ Every Kotlin source file starts with `// SPDX-License-Identifier: Apache-2.0`;
 new files must carry the same header. The license grants no rights to the
 "PairSpace" name or logo — forks must rename the product.
 
-## 9. LAN pairing core (beta)
+## 9. LAN pairing (phase 2 shipped)
 
-`pairing/` implements Phase 1 of [docs/LAN_PAIRING.md](docs/LAN_PAIRING.md):
+`pairing/` implements Phases 1–2 of [docs/LAN_PAIRING.md](docs/LAN_PAIRING.md):
 `PairingCrypto` (P-256 ECDH + HKDF-SHA256 + AES-256-GCM, on-curve validation),
 `PairingCode`/`Sas` (8-char invite, 6-digit safety code), `FrameCodec` (u32 length prefix,
 64 KiB cap, AAD `1|dir|seq`), `ReplayWindow` (64-frame), `SyncMerge` (lamport/device LWW,
-tombstones, conflict surfacing). Pure JVM, 74 tests. Phase 2 adds the TCP transport and a
-loopback end-to-end test; Phase 3 adds the pairing UI, `peers` table and export/wipe wiring.
+tombstones, conflict surfacing), `LanTransport` (TCP host/join, handshake, SAS confirmation,
+single-peer session) and `PeerDirectory` (peer lookup/storage seam). Pure JVM tests:
+`PairingCryptoTest`, `PairingCodeTest`, `FrameCodecTest`, `ReplayWindowTest`, `SyncMergeTest` and
+`LanTransportTest` (including a loopback end-to-end run). Phase 3 is partially shipped: the
+pairing and peers screens exist and are private, but the persistent `peers` table, its export/wipe
+wiring and real peer persistence are v7 work. Phase 4 (content sync UI) is not implemented.
 

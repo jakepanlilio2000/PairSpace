@@ -35,9 +35,10 @@ import java.util.Locale
  * that value is above zero no advance action is offered at all, and the write path would refuse one
  * anyway.
  *
- * Phase-one honesty: a step that needs both answers (`StepAudience.EACH`) cannot complete on one
- * phone, because the partner answer only arrives with pairing. The screen says that plainly, keeps
- * the local answer, and offers the cool-down pause instead of a dead button.
+ * Phase-one honesty: a step that needs both answers (`StepAudience.EACH`) cannot receive the real
+ * partner answer until pairing lands (v7). The screen records a clearly-labelled local stand-in
+ * through `Repositories.answerJourneyPartnerStep` so the step still completes instead of becoming a
+ * dead end, while the local answer, the cool-down and the step gate all still apply.
  */
 class RepairJourneyActivity : BaseActivity() {
 
@@ -289,6 +290,13 @@ class RepairJourneyActivity : BaseActivity() {
         if (eachNeedsPartner) {
             card.addView(ui.space(6))
             card.addView(ui.text(getString(R.string.repair_audience_note), 12f, palette.inkSoft))
+            // LAN sync is v7; until then the other answer is recorded locally so an EACH step can
+            // still complete. The engine and repository keep the cool-down and step gates.
+            card.addView(
+                ui.secondaryButton(getString(R.string.repair_action_partner_answer)) {
+                    recordPartnerAnswer(active, step.index)
+                }
+            )
         }
 
         card.addView(ui.space(10))
@@ -452,8 +460,30 @@ class RepairJourneyActivity : BaseActivity() {
         }
     }
 
-    private fun advance(active: Journey) {
+    /**
+     * Records the local stand-in for the other phone's answer on an EACH step. LAN sync (v7) will
+     * replace this with the real answer; until then the alternative is the dead end the integration
+     * audit found (answer everything, never advance). The answer itself is stored encrypted by the
+     * DAO, and no copy claims it is the partner's own words.
+     */
+    private fun recordPartnerAnswer(active: Journey, stepIndex: Int) {
         runIo {
+            val result = runCatching { repos.answerJourneyPartnerStep(stepIndex) }
+                .getOrElse { Outcome.Err("io", getString(R.string.play_error_save)) }
+            runOnUi {
+                if (isGone() || themeChangePending()) return@runOnUi
+                when (result) {
+                    is Outcome.Ok -> {
+                        ui.toast(getString(R.string.repair_partner_saved))
+                        render()
+                    }
+                    is Outcome.Err -> ui.toast(result.message)
+                }
+            }
+        }
+    }
+
+    private fun advance(active: Journey) {        runIo {
             val result = runCatching { repos.advanceJourney() }
                 .getOrElse { Outcome.Err("io", getString(R.string.play_error_save)) }
             runOnUi {

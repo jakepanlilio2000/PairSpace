@@ -17,7 +17,14 @@ enum class PetStage { EGG, BABY, CHILD, TEEN, ADULT }
 
 enum class PetEventKind { FEED, PLAY, RITUAL, CLEAN, NAP, CHECK_IN }
 
-/** The singleton pet row; [name] is user-authored text (encrypted at rest). */
+/**
+ * The singleton pet row; [name] is user-authored text (encrypted at rest).
+ *
+ * [hunger] is a **satiety** meter despite the column name: 100 means full, 0 means starving.
+ * Feeding adds to it, time decays it ([PetState.decayed]) and [PetState.hungerLabel] therefore
+ * reads low values as hungry. Keep that direction in one place — inverting it here is exactly the
+ * bug the integration audit fixed (the meter used to label a week-long absence as "Full").
+ */
 data class Pet(
     val id: String,
     val name: String,
@@ -99,12 +106,18 @@ object PetState {
     }
 
     /**
-     * Decay plus the date-set rule: a missing check-in yesterday costs [SULK_MOOD_COST], while a
-     * present one restores a small amount. Pure in `(pet, nowMs, checkInDays, zone)`.
+     * Decay plus the once-per-local-day date-set rule: on the first tick of a new day, a missing
+     * check-in yesterday costs [SULK_MOOD_COST] while a present one restores a small amount. Pure
+     * in `(pet, nowMs, checkInDays, zone)` and idempotent at the same instant or within the same
+     * local day, so re-rendering the room cannot drain the pet.
      */
     fun tick(pet: Pet, nowMs: Long, checkInDays: Set<LocalDate>, zone: ZoneId): Pet {
         val decayed = decayed(pet, nowMs)
         val today = Instant.ofEpochMilli(nowMs.coerceAtLeast(0L)).atZone(zone).toLocalDate()
+        // A clock rollback must never re-apply the sulk, and neither must a second read today.
+        if (nowMs <= pet.lastTickAtMs) return decayed
+        val previousDay = Instant.ofEpochMilli(pet.lastTickAtMs.coerceAtLeast(0L)).atZone(zone).toLocalDate()
+        if (previousDay == today) return decayed
         val yesterday = today.minusDays(1)
         val mood = if (yesterday in checkInDays) {
             clamp(decayed.mood + 2)
@@ -133,10 +146,14 @@ object PetState {
         else -> "Needs care"
     }
 
+    /**
+     * Label for the [Pet.hunger] satiety meter: low values are hungry, high values are full.
+     * 80+ "Full", 50+ "Satisfied", 25+ "Hungry", below that "Very hungry".
+     */
     fun hungerLabel(hunger: Int): String = when {
-        hunger <= 20 -> "Full"
-        hunger <= 50 -> "Satisfied"
-        hunger <= 75 -> "Hungry"
+        hunger >= 80 -> "Full"
+        hunger >= 50 -> "Satisfied"
+        hunger >= 25 -> "Hungry"
         else -> "Very hungry"
     }
 

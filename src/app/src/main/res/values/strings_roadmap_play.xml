@@ -129,7 +129,7 @@
     <string name="pet_stage_adult">Adult</string>
     <string name="pet_xp_next">%1$d of %2$d XP to the next stage</string>
     <string name="pet_xp_max">%1$d XP · fully grown</string>
-    <string name="pet_stat_hunger">Hunger</string>
+    <string name="pet_stat_hunger">Fullness</string>
     <string name="pet_stat_mood">Mood</string>
     <string name="pet_stat_energy">Energy</string>
     <string name="pet_stat_value">%1$s · %2$d / 100</string>
@@ -168,7 +168,7 @@
     <string name="repair_group_communication">Communication</string>
     <string name="repair_group_trust">Trust</string>
     <string name="repair_group_emotional">Emotional repair</string>
-    <string name="repair_pairing_note">Steps that need both answers become available once the two phones are paired. For now you can write your own answer and pause.</string>
+    <string name="repair_pairing_note">Steps that need both answers complete with a local stand-in for the other answer until the two phones are paired. You can write your own answer and pause at any point.</string>
     <string name="repair_template_meta">%1$d steps · about %2$d min</string>
     <string name="repair_action_save_answer">Save answer</string>
     <string name="repair_action_pause">Pause and cool down</string>
@@ -186,7 +186,9 @@
     <string name="repair_answer_first">Save your answer first, then pause.</string>
     <string name="repair_audience_together">Together</string>
     <string name="repair_audience_each">Each of you</string>
-    <string name="repair_audience_note">Both answers are needed for this step. The other answer arrives once the two phones are paired.</string>
+    <string name="repair_audience_note">Both answers are needed for this step. Until the two phones are paired, record the other answer locally so the step can still complete.</string>
+    <string name="repair_action_partner_answer">Record the other answer (local)</string>
+    <string name="repair_partner_saved">Other answer recorded locally</string>
     <string name="repair_cooling_title">Cooling down</string>
     <string name="repair_cooling_body">No next step until the timer ends. That is the point.</string>
     <string name="repair_cooling_left">%1$s left</string>

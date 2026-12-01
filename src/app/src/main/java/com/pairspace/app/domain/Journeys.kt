@@ -140,6 +140,17 @@ object Journeys {
         return nowMs >= until
     }
 
+    /**
+     * The answer gate for one step. A `TOGETHER` step completes on this device's answer alone; an
+     * `EACH` step needs both. Kept pure (and used by `Repositories.advanceJourney`) so the rule the
+     * repair screen depends on is testable without an Android database.
+     */
+    fun isStepAnswered(step: JourneyStep?, answer: JourneyAnswer?): Boolean {
+        if (answer == null) return false
+        if (answer.answerSelf.isBlank()) return false
+        return step?.audience != StepAudience.EACH || answer.answerPartner.isNotBlank()
+    }
+
     fun coolDownRemainingMs(journey: Journey, nowMs: Long): Long =
         ((journey.coolDownUntilMs ?: nowMs) - nowMs).coerceAtLeast(0L)
 

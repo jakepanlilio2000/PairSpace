@@ -88,3 +88,6 @@ captures/
 **/sdk/
 **/.gradle-home/
 **/.android-home/
+
+# Kotlin session dirs anywhere in the tree
+**/.kotlin/

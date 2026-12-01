@@ -18,6 +18,11 @@
     <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- v6 roadmap: voice postcards (features/postcards). Requested at the moment the user taps
+         record, never at first launch; a denial leaves the text-and-photo path fully usable.
+         No camera, no streaming and no media library is added with it. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <application
         android:name=".App"
         android:allowBackup="false"
@@ -80,6 +85,23 @@
         <activity android:name=".features.decks.QuestionDeckActivity" android:exported="false" />
         <activity android:name=".features.lovelang.LoveLanguageActivity" android:exported="false" />
         <activity android:name=".features.games.GameNightActivity" android:exported="false" />
+
+        <!-- Roadmap UI, Phase 1 — see docs/design/C_UI_NAV.md. One hub plus twelve destination
+             screens, private like every other feature screen: reachable only from in-app
+             navigation, no intent filters, no URI scheme, no launcher entry. -->
+        <activity android:name=".features.hub.RoadmapHubActivity" android:exported="false" />
+        <activity android:name=".features.recipes.RecipesActivity" android:exported="false" />
+        <activity android:name=".features.gifts.GiftVaultActivity" android:exported="false" />
+        <activity android:name=".features.watchparty.WatchPartyActivity" android:exported="false" />
+        <activity android:name=".features.coworking.CoWorkingActivity" android:exported="false" />
+        <activity android:name=".features.pet.VirtualPetActivity" android:exported="false" />
+        <activity android:name=".features.repair.RepairJourneyActivity" android:exported="false" />
+        <activity android:name=".features.albums.SharedAlbumsActivity" android:exported="false" />
+        <activity android:name=".features.capsules.TimeCapsuleActivity" android:exported="false" />
+        <activity android:name=".features.song.SongOfTheDayActivity" android:exported="false" />
+        <activity android:name=".features.postcards.PostcardsActivity" android:exported="false" />
+        <activity android:name=".features.pairing.PairingActivity" android:exported="false" />
+        <activity android:name=".features.pairing.PeersActivity" android:exported="false" />
 
         <!-- Launched on top of the first activity when "App lock" is enabled (never a launcher). -->
         <activity

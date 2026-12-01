@@ -1,6 +1,8 @@
 # LAN Pairing & Sync — design note
 
-Status: design accepted; phase 1 (crypto/protocol core) in progress.
+Status: Phase 1 (crypto/protocol core) and Phase 2 (TCP transport + pairing/peers UI) are
+implemented and unit-tested. Phase 3 persistence (the `peers` table, export/wipe wiring and real
+peer storage) and Phase 4 (content sync) remain open — see the rollout section.
 
 ## Goal
 
@@ -60,16 +62,40 @@ known device requires SAS confirmation again.
 
 - Nothing leaves the two devices; the server-based `RemoteBackendProvider` remains optional
   and separate.
-- Delete-all removes peer table, transport keys, sync cursors and the beta module store.
-- Export includes peers (public keys only) and sync events (decrypted) for portability.
+- Delete-all clears the pairing session, transport keys and the app-private caches; once the `peers`
+  table lands (Phase 3) it, the sync cursors and the peer rows join the same wipe and the export.
+- Today the peer session is one in-memory link, so there is nothing on disk to export; the export
+  will include peers (public keys only) and sync events (decrypted) when Phase 3/4 ship.
 
 ## Rollout
 
-1. **Phase 1 — core (this iteration):** crypto primitives, SAS derivation, frame codec,
-   replay window, event merge; all pure JVM and unit-tested.
-2. Phase 2 — TCP transport + in-process end-to-end test with two loopback endpoints.
-3. Phase 3 — pairing UI (QR/manual code, SAS confirmation, revoke), manifest/export/wipe wiring.
-4. Phase 4 — sync of chat/check-ins/location, conflict UI, last-synced surfaces.
+1. **Phase 1 — core (done).** Crypto primitives, SAS derivation, frame codec, replay window, event
+   merge; all pure JVM and unit-tested in `PairingCryptoTest`, `PairingCodeTest`, `FrameCodecTest`,
+   `ReplayWindowTest` and `SyncMergeTest`.
+2. **Phase 2 — transport + pairing UI (done).** `LanTransport` hosts and joins over TCP, performs the
+   handshake, shows the SAS and completes a single-peer session; `PeerDirectory` is the storage seam;
+   `LanTransportTest` covers the protocol including a loopback end-to-end run. The private
+   `PairingActivity` and `PeersActivity` screens are wired into the manifest, the hub's Connection
+   group and Settings › Security, and the pairing screen aborts an attempt when it is screenshotted.
+3. **Phase 3 — persistence (remaining).** The `peers` table (`deviceId`, public key, last verified
+   timestamp, label), Keystore-wrapped transport keys, export/wipe registration (the v7 schema
+   change) and revoke-from-Settings. Today the peer session is in memory for one pairing; the peers
+   screen renders that session, so a restart requires pairing again.
+4. **Phase 4 — content sync (remaining).** Sync of chat, check-ins, location, roadmap content and
+   cycle-sharing flags, the conflict UI, and a last-synced indicator. No background service and no
+   internet relay are planned.
+
+## Implemented modules
+
+| File | Role |
+|---|---|
+| `PairingCrypto` | P-256 ECDH + HKDF-SHA256 + AES-256-GCM, on-curve validation |
+| `PairingCode` / `Sas` | 8-character invite code (no look-alike characters), 6-digit safety code |
+| `FrameCodec` | u32 length-prefixed frames, 64 KiB cap, AAD `1|dir|seq` |
+| `ReplayWindow` | 64-frame sliding window |
+| `SyncMerge` | lamport/device LWW, tombstones, conflict surfacing |
+| `LanTransport` | TCP host/join, handshake, SAS confirmation, idle/timeout policy |
+| `PeerDirectory` | peer lookup/storage seam implemented by the Keystore-backed vault |
 
 ## Open questions
 

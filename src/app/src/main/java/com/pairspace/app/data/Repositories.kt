@@ -1115,7 +1115,11 @@ class Repositories(
         return Outcome.Ok(journey)
     }
 
-    /** Saves this device's answer for the current step (the partner answer comes from sync). */
+    /**
+     * Saves this device's answer for the current step. The partner answer for a
+     * [com.pairspace.app.domain.StepAudience.EACH] step comes from the local simulated validation
+     * below until LAN sync (v7) ships.
+     */
     fun answerJourneyStep(stepIndex: Int, answer: String): Outcome<Journey> {
         val journey = journeyStore.active()
             ?: return Outcome.Err("no_journey", "No journey is in progress.")
@@ -1130,6 +1134,36 @@ class Repositories(
         return Outcome.Ok(journey)
     }
 
+    /**
+     * Records the local "other phone" answer for the open [com.pairspace.app.domain.StepAudience.EACH]
+     * step, mirroring the simulated-partner pattern the rest of the app already uses
+     * (`LocalPartnerBrain`). Until LAN sync (v7) lands there is no remote answer, so without this a
+     * user could answer every step and still be unable to advance — the dead end the integration
+     * audit found. The stored text is encrypted by `JourneyDao` like every other answer, and the
+     * engine still enforces the cool-down and the "one step at a time" rule.
+     *
+     * Refuses a already-answered step, a TOGETHER step and a journey with a live cool-down; the
+     * result value is the (unchanged) journey so callers re-render from the database.
+     */
+    fun answerJourneyPartnerStep(stepIndex: Int): Outcome<Journey> {
+        val journey = journeyStore.active()
+            ?: return Outcome.Err("no_journey", "No journey is in progress.")
+        if (stepIndex != journey.stepIndex) {
+            return Outcome.Err("wrong_step", "Answer the step that is open.")
+        }
+        val step = Journeys.prompt(journey)
+            ?: return Outcome.Err("no_step", "This step is no longer available.")
+        if (step.audience != com.pairspace.app.domain.StepAudience.EACH) {
+            return Outcome.Err("one_answer", "This step only needs one answer.")
+        }
+        val existing = journeyStore.steps(journey.id).firstOrNull { it.stepIndex == stepIndex }
+        if (existing?.answerPartner?.isNotBlank() == true) return Outcome.Ok(journey)
+        val updated = (existing ?: JourneyAnswer(journey.id, stepIndex))
+            .copy(answerPartner = SIMULATED_PARTNER_ANSWER)
+        journeyStore.putStep(updated, updated.completedAtMs)
+        return Outcome.Ok(journey)
+    }
+
     fun advanceJourney(): Outcome<Journey> {
         val journey = journeyStore.active()
             ?: return Outcome.Err("no_journey", "No journey is in progress.")
@@ -1139,8 +1173,7 @@ class Repositories(
         }
         val step = Journeys.prompt(journey)
         val answer = journeyStore.steps(journey.id).firstOrNull { it.stepIndex == journey.stepIndex }
-        val answered = answer != null && answer.answerSelf.isNotBlank() &&
-            (step?.audience != com.pairspace.app.domain.StepAudience.EACH || answer.answerPartner.isNotBlank())
+        val answered = Journeys.isStepAnswered(step, answer)
         if (!answered) return Outcome.Err("unanswered", "Answer this step before moving on.")
         val advanced = Journeys.advance(journey, now, journey.stepIndex + 1)
         if (advanced == journey) return Outcome.Err("not_ready", "This journey cannot advance yet.")
@@ -2176,6 +2209,12 @@ class Repositories(
     companion object {
         /** How long an expired story is kept so the memory calendar can still show its day. */
         const val STORY_RETENTION_MS = 365L * 24L * 60L * 60L * 1_000L
+
+        /**
+         * The local stand-in for the partner's answer on an EACH step before LAN sync ships.
+         * Stored encrypted by `JourneyDao`; never shown as the partner's words in the UI.
+         */
+        const val SIMULATED_PARTNER_ANSWER = "Answered on the other phone (simulated)"
     }
 }
 

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+  Copy for the roadmap hub (docs/design/C_UI_NAV.md §1.3 and §4.2).
+
+  Tile titles and subtitles deliberately reuse the owning feature's own string where one already
+  exists (`recipes_title`, `rm_albums_subtitle`, ...), so the hub and the destination screen can
+  never disagree. Only the resources that no screen owned yet live here: the hub shell, the two
+  pairing rows and the four Play/Connection subtitles. Every key is `hub_`, `pair_` or `peers_`
+  prefixed to keep the roadmap copy files collision-free.
+-->
+<resources>
+
+    <!-- ==================================================== hub shell -->
+    <string name="hub_title">Explore</string>
+    <string name="hub_intro">Local-only for now. Everything is stored on this device.</string>
+    <string name="hub_open_settings">Open Settings</string>
+    <string name="hub_group_home">Home &amp; rituals</string>
+    <string name="hub_group_play">Play</string>
+    <string name="hub_group_connection">Connection</string>
+    <string name="hub_group_media">Media</string>
+
+    <!-- ======================================= entry rows (Home, Settings, You) -->
+    <string name="hub_entry_home">Explore</string>
+    <string name="hub_entry_home_subtitle">Recipes, watch party, albums and more</string>
+    <string name="hub_entry_settings">Everything else</string>
+    <string name="hub_entry_settings_subtitle">Roadmap modules in one place</string>
+    <string name="settings_modules">Modules (beta)</string>
+    <string name="modules_beta_footer">Beta: local test data only — included in export and delete-all.</string>
+
+    <!-- ============================================ Play / Connection tiles -->
+    <string name="watch_subtitle">One screen, two couches</string>
+    <string name="cowork_subtitle">Focus blocks, side by side</string>
+    <string name="pet_subtitle">A small room that is ours</string>
+    <string name="repair_subtitle">Four steps, no scorekeeping</string>
+    <string name="pair_title">Pair devices</string>
+    <string name="pair_subtitle">Same Wi-Fi, verified by both of you</string>
+    <string name="peers_title">Paired devices</string>
+    <string name="peers_subtitle">Devices you have verified</string>
+
+</resources>

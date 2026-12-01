@@ -17,13 +17,17 @@ import com.pairspace.app.features.cycle.CycleCareActivity
 import com.pairspace.app.features.cycle.CycleTrackerActivity
 import com.pairspace.app.features.decks.QuestionDeckActivity
 import com.pairspace.app.features.games.GameNightActivity
+import com.pairspace.app.features.hub.RoadmapHubActivity
 import com.pairspace.app.features.lists.ListsActivity
 import com.pairspace.app.features.lovelang.LoveLanguageActivity
 import com.pairspace.app.features.money.ExpensesActivity
 import com.pairspace.app.features.notify.CycleReminders
 import com.pairspace.app.features.onboarding.WelcomeActivity
+import com.pairspace.app.features.pairing.PairingActivity
+import com.pairspace.app.features.pairing.PeersActivity
 import com.pairspace.app.features.security.AppLock
 import com.pairspace.app.features.splash.SplashActivity
+import com.pairspace.app.features.system.WidgetRefresh
 import com.pairspace.app.ui.BaseActivity
 import com.pairspace.app.ui.Colorful
 import com.pairspace.app.ui.Ui
@@ -110,7 +114,7 @@ class SettingsActivity : BaseActivity() {
         // Beta modules: six local-only screens backed by one private JSON store. They are
         // listed here (rather than on the home screen) while the set is still beta; every row is
         // a 48 dp target and the whole store is included in export and delete-all.
-        page.addView(Colorful.run { ui.coloredSection("Beta modules", palette.accent3) })
+        page.addView(Colorful.run { ui.coloredSection(getString(R.string.settings_modules), palette.accent3) })
         page.addView(ui.card(4).apply {
             addView(ui.row("Expenses", "Split costs, monthly cap, savings goals") {
                 startActivity(Intent(this@SettingsActivity, ExpensesActivity::class.java))
@@ -137,7 +141,15 @@ class SettingsActivity : BaseActivity() {
             })
         })
         page.addView(ui.space(6))
-        page.addView(ui.text("Beta: local test data only, included in export and delete-all.", 11f, palette.inkFaint))
+        page.addView(ui.text(getString(R.string.modules_beta_footer), 11f, palette.inkFaint))
+
+        // Roadmap hub entry (C §1.2/§1.6): one section and one row directly under the Modules card.
+        page.addView(Colorful.run { ui.coloredSection(getString(R.string.hub_entry_home), palette.accent2) })
+        page.addView(ui.card(4).apply {
+            addView(ui.row(getString(R.string.hub_entry_settings), getString(R.string.hub_entry_settings_subtitle)) {
+                startActivity(Intent(this@SettingsActivity, RoadmapHubActivity::class.java))
+            })
+        })
 
         page.addView(ui.sectionLabel("Security"))
         // H-1: turning the lock *off* now requires a fresh authentication; H-3/M-4: the re-lock
@@ -148,6 +160,16 @@ class SettingsActivity : BaseActivity() {
                 addView(ui.divider())
                 addView(graceRow())
             }
+            // Pairing is a security task users look for in Settings, so it is reachable from the
+            // hub's Connection group **and** here (the one deliberate dual entry, C §1.2).
+            addView(ui.divider())
+            addView(ui.row(getString(R.string.pair_title), getString(R.string.pair_subtitle)) {
+                startActivity(Intent(this@SettingsActivity, PairingActivity::class.java))
+            })
+            addView(ui.divider())
+            addView(ui.row(getString(R.string.peers_title), getString(R.string.peers_subtitle)) {
+                startActivity(Intent(this@SettingsActivity, PeersActivity::class.java))
+            })
         })
 
         page.addView(ui.sectionLabel(getString(R.string.settings_providers)))
@@ -254,6 +276,8 @@ class SettingsActivity : BaseActivity() {
                     this,
                     onSuccess = {
                         AppLock.disable(this)
+                        // The widgets drop/restore private content the moment the lock flips.
+                        WidgetRefresh.requestAll(this)
                         setToggleState(false)
                         ui.toast("App lock off")
                         recreate()
@@ -290,6 +314,9 @@ class SettingsActivity : BaseActivity() {
                 ui.toast("App lock could not be turned on.")
                 return@setOnCheckedChangeListener
             }
+            // H-4: repaint both widgets immediately so private content disappears now, not after
+            // the next 30-minute platform update.
+            WidgetRefresh.requestAll(this)
             ui.toast("App lock on — re-locks after ${AppLockGrace.label(settings.appLockGraceSeconds)} in the background")
             recreate()
         }

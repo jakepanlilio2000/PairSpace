@@ -34,7 +34,7 @@ privacy-preserving. This file is short on purpose; the detail lives in
      reference pattern for a preferences-only store: exported as the top-level `beta` object and
      wiped with `BetaStore.clearAll()`.
 5. **Quality gates.** `clean assembleDebug testDebugUnitTest assembleRelease lintDebug` must pass;
-   `src/build.ps1` runs the same sequence. The JVM suite is **543 tests in 38
+   `src/build.ps1` runs the same sequence. The JVM suite is **723 tests in 54
    classes, 0 failures**: add a JVM test for every new pure rule or contract, and update
    `ManifestContractTest` (exact permissions/activities/receivers) and `ExportDeleteContractTest`
    (exact tables/export/wipe) whenever the manifest, schema or export changes. Never weaken an
@@ -45,8 +45,9 @@ privacy-preserving. This file is short on purpose; the detail lives in
    never render as 1970). Private screens call `ScreenCaptureGuard.install(this)` in `onResume`;
    `FLAG_SECURE` is owned by `BaseActivity` and set only while the app lock is on.
 7. **Docs.** Record user-visible changes in `CHANGELOG.md` and keep `PROJECT_INDEX.md` accurate.
-   Roadmap items in PROJECT_INDEX §6 are not implemented — never describe them as shipped or add
-   navigation entries for files that do not exist.
+   The roadmap surfaces are implemented: the hub and its twelve screens are private activities, and
+   the remaining open items are listed in `PROJECT_INDEX.md` §6 — never describe an open item as
+   shipped.
 
 
 8. **Licensing.** The project is Apache-2.0 (`LICENSE`, attribution in `NOTICE`).

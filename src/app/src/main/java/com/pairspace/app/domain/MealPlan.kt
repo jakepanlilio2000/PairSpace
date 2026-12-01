@@ -73,6 +73,8 @@ object MealPlan {
 
     /** A leading quantity token such as `2` or `1 1/2`, followed by whitespace. */
     private val LEADING_QUANTITY = Regex("""^\d+(\s+\d+/\d+)?\s+""")
+    /** A value that is only a quantity (`"2"`, `"1 1/2"`): not an ingredient name. */
+    private val QUANTITY_ONLY = Regex("""^\d+(\s+\d+/\d+)?$""")
     private val WHITESPACE = Regex("""\s+""")
 
     /** Monday-based week bucket (agrees with `LoveTank.weekIndex`). */
@@ -101,6 +103,9 @@ object MealPlan {
     fun normalizeIngredient(raw: String): String? {
         var text = raw.replace(WHITESPACE, " ").trim().lowercase()
         text = text.trimEnd(',', '.', ';', ':')
+        // A quantity with no ingredient word (`"2"`, `"1 1/2"`) is not a grocery item; the KDoc
+        // promise used to be false for the no-trailing-space form.
+        if (QUANTITY_ONLY.matches(text)) return null
         text = text.replace(LEADING_QUANTITY, "").trim()
         text = text.trimEnd(',', '.', ';', ':').trim()
         if (text.isEmpty()) return null
