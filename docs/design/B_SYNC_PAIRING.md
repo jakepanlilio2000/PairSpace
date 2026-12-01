@@ -5,8 +5,10 @@ primitives listed below. This note is the implementation contract for the next t
 supersedes the rollout section of [LAN_PAIRING.md](../LAN_PAIRING.md); the threat model and the
 protocol goals there still apply unchanged.
 
-Related: [LAN_PAIRING.md](../LAN_PAIRING.md) (v1 protocol note), [PROJECT_INDEX.md](../../PROJECT_INDEX.md)
-(navigation map, invariants, manifest inventory), [AGENTS.md](../../AGENTS.md) (working agreement).
+Related: [LAN_PAIRING.md](../LAN_PAIRING.md) (v1 protocol note), [A_SCHEMA_DOMAIN.md](A_SCHEMA_DOMAIN.md)
+(authoritative domain schema/v6 wave and the reserved sync-adapter entity names),
+[PROJECT_INDEX.md](../../PROJECT_INDEX.md) (navigation map, invariants, manifest inventory),
+[AGENTS.md](../../AGENTS.md) (working agreement).
 
 ## 0. What already exists (Phase 1)
 
@@ -34,7 +36,7 @@ SyncEngine ── SyncMerge (existing)       │                    │
 Repositories + PeerDao/SyncEventDao   HttpJson (existing)   LanHandshake (pure)
         │                                                    │
         ▼                                                    ▼
-AppDb v6 (peers, sync_events) + PeerKeyVault (TokenCipher peer alias)
+AppDb v7 (peers, sync_events) + PeerKeyVault (TokenCipher peer alias)
 ```
 
 Two independent transports feed one merge engine: the LAN socket path (preferred, same
@@ -71,8 +73,13 @@ Hard rules inherited from the repository:
    existing `SyncMerge`; neither transport is required for the other to work.
 8. The `SyncWire` codec is hand-written and strict because the JVM test runtime cannot use
    Android's `org.json`; that is what makes the offline loopback/mock contracts possible.
-9. No permission, manifest-exported component, network-security-config entry or bundled
-   certificate is added by this feature.
+9. **Schema slot: v7, after the domain v6 wave.** [A_SCHEMA_DOMAIN.md](A_SCHEMA_DOMAIN.md) is
+   authoritative for the v6 migration (34 tables, 33 export keys) and defers `peers` to the
+   pairing phase. Phase 2 of this design therefore changes no schema and no `Repositories`/
+   `App.kt` wiring; the `peers`/`sync_events` tables and their export/wipe registration land as
+   one separate v7 change (36 tables, 35 export keys) when the pairing UI lands.
+10. No permission, manifest-exported component, network-security-config entry or bundled
+    certificate is added by this feature.
 
 ---
 
@@ -445,9 +452,18 @@ every transcript field.
 
 ## 3. Peer persistence
 
-### 3.1 Schema v6 (`data/Db.kt`)
+### 3.1 Schema v7 (`data/Db.kt`, after the domain v6 wave)
 
-Two additive, idempotent tables; `VERSION` becomes 6 and both are added to `AppDb.TABLES`:
+Migration slot and coordination: [A_SCHEMA_DOMAIN.md](A_SCHEMA_DOMAIN.md) owns the v6 domain wave
+(`VERSION = 6`, `TABLES` 16 → 34, export 20 → 33 keys) and explicitly defers the `peers` table to
+the pairing phase with its own migration/export/wipe wiring. This section is therefore a **v7**
+change that lands after that commit: `VERSION = 7`, `TABLES` 34 → 36, export keys 33 → 35. The
+v6 assertions stay exactly as shipped until then; the v7 change only bumps the version pin
+(6 → 7) and appends the two tables, never weakens a pin to a range. The pairing batch must not
+edit `data/Db.kt`, `data/Repositories.kt` or `App.kt` while v6 is in flight, and must not add
+anything to `AppDb.TABLES`/`exportData()` for pairing until the v6 tree is green.
+
+Two additive, idempotent tables, added to `AppDb.TABLES` by the v7 change:
 
 ```sql
 CREATE TABLE IF NOT EXISTS peers(
@@ -494,13 +510,17 @@ Rationale:
   The export therefore carries plaintext payloads, exactly like every other encrypted column.
 - `sync_events` is the local append-only log; tombstones stay so a delete can win later.
 
-Migration follows the existing pattern: `if (oldVersion < 6) createV6Schema(db)` in `onUpgrade`,
-`createV6Schema(db)` in `onDowngrade` and `createSchema`, all `IF NOT EXISTS`, no drops/renames.
+Migration follows the existing pattern inside that v7 change: `if (oldVersion < 7)
+createV7Schema(db)` in `onUpgrade`, `createV7Schema(db)` in `onDowngrade` and `createSchema`, all
+`IF NOT EXISTS`, no drops/renames. The v6 block stays exactly as shipped; v7 only appends.
 
 ### 3.2 DAO and repository API
 
 `PeerDao` and `SyncEventDao` live in `data/Db.kt` next to the other DAOs (repository playbook).
-`Repositories` exposes them and a small façade:
+`Repositories` exposes them and a small façade (all of it lands in the v7 change; Phase 2 keeps the
+transport/UI seam — the `PeerDirectory`/`SyncController`/`PairingEnvironment` interfaces the
+transport batch introduces in `pairing/PeerDirectory.kt` — on in-memory implementations so the
+transport is testable before persistence exists):
 
 ```kotlin
 data class Peer(/* row fields above, keys object excluded from the model by default */)
@@ -531,9 +551,11 @@ does SQL. `Peer` never exposes the wrapped key blob to callers; `PeerKeyVault` i
   `encryptPeer/decryptPeer`, and add the alias to `deleteKeys()` so the existing wipe step
   destroys it. The peer key JSON is
   `{"v":1,"a2b":"<b64>","b2a":"<b64>","confirm":"<b64>"}` (96 bytes of material).
-- `core/PeerKeyVault.kt` (Android-only) implements the transport's `LanKeySource`: load the peer
-  row, unwrap, reject anything that is not `enc:v1:`-prefixed (Keystore unavailable => pairing
-  fails with `keystore_unavailable` rather than storing plaintext keys), and wipe on unpair.
+- `core/PeerKeyVault.kt` (Android-only, v7 change) implements the transport's `LanKeySource`:
+  load the peer row, unwrap, reject anything that is not `enc:v1:`-prefixed (Keystore
+  unavailable => pairing fails with `keystore_unavailable` rather than storing plaintext keys),
+  and wipe on unpair. Phase 2/loopback tests use the transport batch's in-memory
+  `FakeLanKeySource` (or a test-local fake of the same interface) instead.
 - Per-install `deviceId` is a UUID created lazily in `SettingsStore` (`sync_device_id`); it is
   not the user id, so pairing is device-scoped and survives account switches on the same install.
 - Peer labels are user-authored text: `FieldCipher.encrypt` on write, decrypt in
@@ -541,7 +563,8 @@ does SQL. `Peer` never exposes the wrapped key blob to callers; `PeerKeyVault` i
 
 ### 3.4 Export policy — public keys only
 
-`Repositories.exportData()` gains two top-level keys (20 → 22):
+`Repositories.exportData()` gains two top-level keys in the v7 change, on top of the v6 baseline
+(33 → 35):
 
 ```json
 "peers": [{
@@ -563,9 +586,10 @@ no `a2b`/`b2a`/`confirm` and no `syncToken`.
 
 ### 3.5 Wipe policy
 
-`App.wipeAllData()` already runs `db.wipe()` (which deletes every `TABLES` entry, now including
-`peers` and `sync_events`), `settings.clearAll()` (device id, lamport, sync URLs/tokens),
-`TokenCipher.deleteKeys()` (now also the peer alias) and `db.deleteDatabaseFiles()`. Additions:
+`App.wipeAllData()` already runs `db.wipe()` (which deletes every `TABLES` entry; the v7 change
+adds `peers` and `sync_events` to that list), `settings.clearAll()` (device id, lamport, sync
+URLs/tokens), `TokenCipher.deleteKeys()` (now also the peer alias) and `db.deleteDatabaseFiles()`.
+Additions in the v7 change:
 
 1. `App` closes every live transport/coordinator before the database step
    (`runCatching { sync.close() }`), so no thread keeps a key or socket after delete-all.
@@ -573,8 +597,9 @@ no `a2b`/`b2a`/`confirm` and no `syncToken`.
    with it.
 3. `PeerKeyVault` registers itself with the wipe path only through `TokenCipher` + the table, so
    there is no extra alias to forget.
-4. Contract pins grow: `ExportDeleteContractTest` (18 tables, 22 export keys, version 6) and the
-   peers-export assertion above. `outbox` remains the only documented export exclusion.
+4. Contract pins grow in the same v7 change: `ExportDeleteContractTest` (36 tables, 35 export
+   keys, version 7) and the peers-export assertion above; all other v6 assertions stay exactly as
+   shipped. `outbox` remains the only documented export exclusion.
 
 ### 3.6 Revocation and key change
 
@@ -655,9 +680,12 @@ Behaviours:
 ### 4.3 Manifest, theme, settings entry
 
 - Manifest: two activities, both `android:exported="false"`:
-  `.features.pairing.PairingActivity`, `.features.pairing.PeersActivity`. Activity count in
-  `ManifestContractTest` moves 33 → 35; permissions stay exactly 9 (LAN needs no new one) and
-  receivers stay 5, services/providers stay 0.
+  `.features.pairing.PairingActivity`, `.features.pairing.PeersActivity`. `ManifestContractTest`
+  grows by exactly **+2 activities** over whatever its pin is when this lands (33 on the
+  pre-roadmap baseline; 45 after the roadmap phase-1 screens from A_SCHEMA_DOMAIN land, so expect 47 then —
+  always the exact tree value, never a range). Permissions stay exactly 9 (LAN needs no new one).
+  Receivers are unchanged by this design (A's v6 wave may already have raised that pin to 6 with
+  `CapsuleUnlockReceiver`; this design adds none) and services/providers stay 0.
 - Settings: a "Paired devices" row in the Providers card
   (`SettingsActivity` → `PeersActivity`); `ProviderSettingsActivity` gains a "Remote sync"
   section (enable toggle, HTTPS base URL, token) that is off by default.
@@ -670,10 +698,12 @@ Behaviours:
 
 ### 5.1 Entity matrix
 
-The allowlist is deliberately explicit. "Implemented" rows are backed by real storage today;
-"beta" rows read the `pairspace_beta` store; "reserved" names are documented now but are **not**
-in the allowlist until the owning feature lands (they have no table and no producer today — see
-PROJECT_INDEX §6).
+The allowlist is deliberately explicit. "Implemented" rows are backed by storage in the tree
+today or by the v6 roadmap tables from [A_SCHEMA_DOMAIN.md](A_SCHEMA_DOMAIN.md); "beta" rows read
+the `pairspace_beta` store; "reserved" names are normative (the `pairing/SyncAdapters.kt` entity
+names in A_SCHEMA_DOMAIN wave 6) but have no producer or applier yet, so they stay out of the
+allowlist until their adapter lands. Adding one is a deliberate change with its own payload
+schema and test.
 
 | Entity key | Source of truth | Row id | Syncs | Payload (plaintext inside the tunnel) |
 |---|---|---|---|---|
@@ -686,23 +716,27 @@ PROJECT_INDEX §6).
 | `pin.status` | `pinned_status` | `current` | yes | text, storyId, updatedAt |
 | `cycle.sharing` | `cycle_meta` | `current` | yes, **flag only** | sharingPaused, updatedAt |
 | `lists.item` | `pairspace_beta` (`lists`) | `listId/itemId` | yes | listId, itemId, title, checked, createdAt, plus delete tombstone |
-| `watchparty.event` | — (roadmap) | reserved | **reserved** | defined with the watch-party feature; not syncable before it exists |
-| `album.meta` | — (roadmap) | reserved | **reserved** | metadata only when shared albums land; media blobs never |
-| `song.shared` | — (roadmap) | reserved | **reserved** | shared song id/metadata when that feature lands |
-| `pet.state` | — (roadmap) | reserved | **reserved** | pet state when the virtual pet lands |
-| `gift.shared_item` | — (roadmap) | reserved | **reserved** | shared wish-list item; the private vault stays local |
+| `gift` | `gifts` (v6) | gift id | only `visibility = SHARED`, and only through `GiftVault.syncable()` | title, state, visibility, dates, note; `PRIVATE` rows never leave the device |
+| `watch_event` | `watch_events` (v6) | event id | when the adapter lands | partyId, seq, atMs, actorId, kind, positionMs, payload (the log is already `SyncEvent`-shaped) |
+| `song` | `songs` (v6) | local date | when the adapter lands | date, title/artist/rendition metadata |
+| `journey_step` | `journey_steps` (v6) | step id | when the adapter lands | journeyId, step order, prompt/note, state |
+| `album_item` | `albums` / `album_items` (v6) | item id | metadata only, when the adapter lands | albumId, itemId, caption, kind; media bytes and file paths never |
+| `capsule_meta` | `capsules` (v6) | capsule id | metadata only, when the adapter lands | title, unlockDate, openedAt; **never** the letter or the media |
+| `pet_state` | `pet_state` / `pet_events` (v6) | pet id | reserved: table exists, A's wave-6 adapter list does not include pet yet, so it must be added to `SyncAdapters` explicitly | state fields; no event log spam |
 
 Never synced, ever (enforced by `SyncEntities`, not by convention):
 
-- `gift.private_vault` and every private gift record;
+- `gift` rows whose `visibility = PRIVATE` (the private vault) and every private gift field;
+  `GiftVault.syncable()` is the only producer of gift events;
 - `cycle.flow`, `cycle.symptoms`, `cycle.notes`, and the cycle timing columns
   (`lastStart`, `periodEnd`, `cycleLength`, `periodLength`) — only `cycle.sharing` crosses;
+- capsule content before unlock: the letter and media of `capsules` never sync at all in v1;
+  `capsule_meta` is reserved and, per A_SCHEMA_DOMAIN wave 6, may only ever carry
+  `title`/`unlockDate`/`openedAt` once both devices can enforce the same date lock;
 - `app.prefs`, `app.lock`, `app.token`, `peer.keys`, `user.credentials`, `diagnostics`,
-  `media.blob`, photo/story file paths, `inbox` (local notifications), `outbox`;
-- `capsule.private` before unlock (and no capsule entity at all in v1 — the capsule feature is
-  roadmap and must define its own unlock-aware policy before it can be added);
-- beta modules `money`, `chores`, `decks`, `lovelang`, `games` — not in the allowlist. Adding one
-  is a deliberate change with its own payload schema and test, never a side effect.
+  `media.blob`, photo/story/album/capsule file paths, `inbox` (local notifications), `outbox`;
+- beta modules `money`, `chores`, `decks`, `lovelang`, `games` — not in the allowlist (only the
+  grocery `lists` module crosses, as `lists.item`).
 
 `SyncEntities` also enforces a per-entity schema: unknown keys are rejected, payload size ≤ 32 KiB,
 ids ≤ 128 characters, `entity` must be allowlisted. A batch containing a known-but-forbidden
@@ -715,6 +749,9 @@ entity is skipped and counted ("N items from a newer version were ignored").
   recorder lives behind `Repositories` so UI code cannot forget it (Phase 3 wires each method:
   `sendMessage`, `markThreadRead`, `checkInToday`, `recordLocation`, `postStory`,
   `reactToStory`, `pinStatus`/`unpinStatus`, `setCycleSharingPaused`, `ListsStore.saveItems`).
+  The v6 roadmap tables (`gift`, `watch_event`, `song`, `journey_step`, `album_item`,
+  `capsule_meta`) get their producers from A_SCHEMA_DOMAIN wave 6 (`pairing/SyncAdapters.kt`);
+  `GiftVault.syncable()` is the only gift producer and `capsules` contributes metadata only.
 - Payloads carry **plaintext** field values because they are encrypted in transit/at the
   transport layer. They are never stored plaintext: `sync_events.payload` is FieldCipher-wrapped
   (§3.1). The event log is the only place a decrypted copy exists on disk, and it is encrypted.
@@ -801,7 +838,11 @@ configuration never silently turns sync on.
 
 ### 6.1 Configuration and auth
 
-`SettingsStore` additions (all in `pairspace_settings`, wiped by `clearAll()`):
+`SettingsStore` additions (all in `pairspace_settings`, wiped by `clearAll()`). They are wired in
+the Phase 3 v7 change so no shared data file is edited while the v6 domain wave is in flight;
+Phase 2's `HttpSyncProvider` takes the same five values through a small `RemoteSyncConfig`
+parameter instead, which keeps the provider and its loopback test compiling before the settings
+fields exist:
 
 ```kotlin
 var syncRemoteEnabled: Boolean          // default false
@@ -908,34 +949,45 @@ the SAS.
 
 ## 7. Delivery order, file plan and contracts
 
-### 7.1 Phase 2 must land before Phase 3 UI
+### 7.1 Phase 2 must land before Phase 3 UI (and before the v7 schema change)
 
-Phase 2 (transport, persistence, engine — no new screens, manifest unchanged):
+Coordination: [A_SCHEMA_DOMAIN.md](A_SCHEMA_DOMAIN.md) owns the v6 domain wave (`VERSION = 6`,
+34 tables, 33 export keys) and this design's `peers`/`sync_events` are a **v7** change that lands
+after that commit. Phase 2 of this design changes no schema and does not touch `data/Db.kt`,
+`data/Repositories.kt` or `App.kt`; a pairing branch that adds anything to `AppDb.TABLES` or
+`exportData()` before the v6 tree is green is out of order and must be reverted.
+
+Phase 2 (transport, engine, remote client — no new screens, no schema change, manifest unchanged):
 
 - `pairing/LanHandshake.kt`, `pairing/LanTransport.kt`, `pairing/LanKeys.kt`,
   `pairing/LanAddress.kt`;
 - `pairing/SyncWire.kt`, `pairing/SyncEntities.kt`, `pairing/SyncEngine.kt`,
   `pairing/SyncCoordinator.kt` (engine-only for now);
-- `core/PeerKeyVault.kt` + `TokenCipher` peer alias;
-- AppDb v6 (`peers`, `sync_events`), DAOs, `Repositories` peers/sync API, export keys,
-  `PeerKeyVault` wipe path;
-- `HttpJson.requestText` + `HttpSyncProvider` (inside `RemoteProviders.kt`);
-- `PROJECT_INDEX.md`, `CHANGELOG.md` and test pins updated in the same change.
+- transport key persistence runs through the `LanKeySource` seam with the transport batch's
+  in-memory implementations (`PeerDirectory.kt`); the persistent `PeerKeyVault` and the
+  `TokenCipher` peer alias land with v7;
+- `HttpJson.requestText` + `HttpSyncProvider` (inside `RemoteProviders.kt`, configured with
+  `RemoteSyncConfig`, no `SettingsStore` change);
+- transport/engine/remote tests from §7.3; `PROJECT_INDEX.md`/`CHANGELOG.md` notes.
 
-Phase 3 must not start until all of the following are green, because the UI writes peer keys and
-three of the four privacy surfaces are new:
+Phase 3 must not start until:
 
 1. `LanTransportLoopbackTest` + `LanTransportTest` + `LanHandshakeTest` pass;
-2. `ExportDeleteContractTest` proves 18 tables / 22 export keys / version 6 and the
-   public-keys-only export, and `TokenCipher.deleteKeys()` covers the peer alias;
-3. `SyncWireTest`/`SyncEngineTest`/`SyncEntitiesTest` prove the allowlist, forbidden entities,
+2. `SyncWireTest`/`SyncEngineTest`/`SyncEntitiesTest` prove the allowlist, forbidden entities,
    cursor-in-transaction and conflict reporting;
-4. `RemoteSyncContractTest` passes with remote sync disabled by default.
+3. `RemoteSyncContractTest` passes and remote sync is disabled by default;
+4. the v6 domain change is committed and its suite is green with 34 tables / 33 export keys.
 
-Phase 3 (UI + wiring) then adds: `PairingFlow`, `PairingActivity`, `PeersActivity`, manifest
-entries, Settings/Provider settings entries, foreground hooks, entity recorders, `ListsStore`
-diff, story photo placeholders, conflict dialog, strings, and updates to `ManifestContractTest`
-(35 activities) and `PROJECT_INDEX` §1/§2/§3/§9.
+Phase 3 then lands in two steps:
+
+- **Data (v7):** `peers` + `sync_events`, `PeerDao`/`SyncEventDao`, the `Repositories` façade,
+  `peers`/`syncEvents` export blocks, `TokenCipher` peer alias + `PeerKeyVault`, the
+  `PeerDirectory`/`PairingEnvironment` install and the wipe close/wiring. Pins become version 7,
+  36 tables and 35 export keys; every other v6 assertion stays exactly as shipped.
+- **UI:** `PairingFlow`, `PairingActivity`, `PeersActivity`, manifest entries (+2 activities),
+  Settings/Provider settings entries, foreground hooks, entity recorders/`SyncAdapters`,
+  `ListsStore` diff, story photo placeholders, conflict dialog, strings, and
+  `PROJECT_INDEX` §1/§2/§3/§9.
 
 ### 7.2 Create vs extend
 
@@ -950,14 +1002,15 @@ diff, story photo placeholders, conflict dialog, strings, and updates to `Manife
 | `…/pairing/SyncEngine.kt` | create | 2 |
 | `…/pairing/SyncCoordinator.kt` | create | 2 |
 | `…/pairing/PairingCrypto.kt` | extend: additive `SessionKeys`/`deriveSession` | 2 |
-| `…/core/TokenCipher.kt` | extend: `PEER_ALIAS`, `encryptPeer`/`decryptPeer`, `deleteKeys` | 2 |
-| `…/core/PeerKeyVault.kt` | create (Android-only vault over the alias) | 2 |
-| `…/data/Db.kt` | extend: v6 tables, `PeerDao`, `SyncEventDao`, `TABLES`, `VERSION = 6` | 2 |
-| `…/data/Repositories.kt` | extend: peer/sync façade, `peers`/`syncEvents` export blocks | 2 |
-| `…/data/SettingsStore.kt` | extend: `syncDeviceId`, `syncLamport`, remote-sync config | 2 |
-| `…/providers/RemoteProviders.kt` | extend: `HttpJson.requestText`, `HttpSyncProvider` | 2 |
-| `…/providers/LocalProviders.kt` | extend: registry exposes the sync provider | 2 |
-| `…/App.kt` | extend: coordinator wiring, close-before-wipe | 2 |
+| `…/pairing/PeerDirectory.kt` | Phase 2 transport batch: `PeerDirectory`/`SyncController`/`PairingEnvironment` seam + in-memory fakes; the SQLite/Keystore implementation lands with v7 | 2 / 3 |
+| `…/core/TokenCipher.kt` | extend: `PEER_ALIAS`, `encryptPeer`/`decryptPeer`, `deleteKeys` | 3 (v7) |
+| `…/core/PeerKeyVault.kt` | create (Android-only vault over the alias) | 3 (v7) |
+| `…/data/Db.kt` | extend: v7 additive tables, `PeerDao`, `SyncEventDao`, `TABLES`, `VERSION = 7` | 3 (v7) |
+| `…/data/Repositories.kt` | extend: peer/sync façade, `peers`/`syncEvents` export blocks | 3 (v7) |
+| `…/data/SettingsStore.kt` | extend: `syncDeviceId`, `syncLamport`, remote-sync config | 3 (v7) |
+| `…/providers/RemoteProviders.kt` | extend: `HttpJson.requestText`, `HttpSyncProvider` (`RemoteSyncConfig`) | 2 |
+| `…/providers/LocalProviders.kt` | extend: registry exposes the sync provider | 3 |
+| `…/App.kt` | extend: `PairingEnvironment` install, coordinator wiring, close-before-wipe | 3 (v7) |
 | `…/features/pairing/PairingFlow.kt` | create (pure, Android-free) | 3 |
 | `…/features/pairing/PairingActivity.kt` | create | 3 |
 | `…/features/pairing/PeersActivity.kt` | create | 3 |
@@ -978,15 +1031,22 @@ New JVM classes: `LanHandshakeTest`, `LanTransportTest`, `LanTransportLoopbackTe
 `PeerKeyVaultContractTest`, `PairingFlowTest`, `LanSubnetTest`, `ListSyncDiffTest`; the existing
 `PairingCryptoTest` gains the `deriveSession`/`deriveKeys` compatibility case.
 
-Updated pins, all exact (never a `>=` range):
+Updated pins, all exact (never a `>=` range). The static data pins land in the Phase 3 v7 change,
+which updates the version assertion (v6 → v7) and appends the two tables; the rest of
+A_SCHEMA_DOMAIN's v6 assertions (18 DDL names, media directories, receiver list) stay intact:
 
-- `ExportDeleteContractTest`: version 6, 18 tables, 22 top-level export keys, `peers` +
+- `ExportDeleteContractTest`: version 7, 36 tables, 35 top-level export keys, `peers` +
   `sync_events` in the wipe list via `TABLES`, peers export has no transport material;
-- `ManifestContractTest`: 35 activities, still exactly one exported launcher and 5 receivers,
-  still 9 permissions;
+- `Phase1SchemaContractTest`: version assertion 7 and the v7 block reachable from `createSchema`/
+  `onUpgrade`/`onDowngrade`; it still asserts the v6 tables/DDL exactly as shipped;
+- `ManifestContractTest`: +2 activities over its current pin (47 after A's 45-screen wave),
+  still exactly one exported launcher, permissions still 9, receivers unchanged by this design;
 - `NetworkPolicyTest`, `NoTrackingSdkTest`: unchanged (assert nothing drifted);
 - `PROJECT_INDEX.md` §4 / `AGENTS.md` §5 test totals updated to the measured values after the
   suite runs; nothing forecast.
+
+The Phase 2 branch must not touch any of these pins; it only adds new test classes and the
+`PairingCryptoTest` case, so the v6 gate can run on it unchanged.
 
 Gate: `clean assembleDebug testDebugUnitTest assembleRelease lintDebug` via `src/build.ps1`
 (offline, no new dependency). The design itself needs no build.
@@ -1017,7 +1077,9 @@ implemented, and §9 is rewritten to describe Phase 1 + Phase 2 status honestly.
 5. **Cycle phase sharing.** Only the sharing flag syncs; the partner's care view remains a local
    estimate. Sharing `lastStart` would leak cycle timing and needs its own explicit,
    owner-controlled decision — out of scope here.
-6. **Reserved entity names.** Watch party, shared albums, shared song, pet state and shared gift
-   items are roadmap features; their entity keys are reserved so the allowlist does not churn,
-   but they must not be described as implemented and must not appear in navigation until their
-   screens exist.
+6. **Reserved sync adapters.** The v6 roadmap tables (`gifts`, `watch_events`, `songs`,
+   `journey_steps`, `album_items`, `capsules`, `pet_state`) exist, but their sync adapters
+   (`pairing/SyncAdapters.kt`, A_SCHEMA_DOMAIN wave 6) do not. Until an adapter lands and its
+   entity is added to the allowlist, those rows must not be described as synced and must not
+   appear in navigation. `pet_state` in particular is not in A's wave-6 name list yet and needs
+   that list updated before it can sync.
