@@ -103,15 +103,16 @@ class WidgetDeepLinkTest {
         val doc = manifest()
         val receivers = widgetReceivers(doc)
         assertEquals(
-            "PLAN §2/§7-4 requires two widget providers, had " +
+            "v1.1 requires three widget providers, had " +
                 receivers.map { it.android("name") },
-            2,
+            3,
             receivers.size,
         )
         assertEquals(
             setOf(
                 "features.widget.DaysTogetherWidgetProvider",
                 "features.widget.CoupleWidgetProvider",
+                "features.widget.LiveCanvasWidgetProvider",
             ),
             receivers.map { (it.android("name") ?: "").removePrefix(".") }.toSet(),
         )
@@ -137,7 +138,7 @@ class WidgetDeepLinkTest {
     fun `widget info resources are distinct valid xml files`() {
         val receivers = widgetReceivers(manifest())
         val resources = receivers.map { providerInfoResource(it) }
-        assertEquals("the two widgets need two provider info files", 2, resources.toSet().size)
+        assertEquals("the three widgets need three provider info files", 3, resources.toSet().size)
         for (resource in resources) {
             assertTrue("widget info must be a res/xml resource, was '$resource'", resource.startsWith("@xml/"))
             val file = mainFile("res/${resource.removePrefix("@")}.xml")
@@ -172,8 +173,8 @@ class WidgetDeepLinkTest {
                 period != null,
             )
             assertTrue(
-                "${infoFile.name}: updatePeriodMillis=$period is below the 30 min platform floor",
-                period!! >= 1_800_000L,
+                "${infoFile.name}: updatePeriodMillis=$period must be 0 (provider-driven) or at least the 30 min floor",
+                period == 0L || period!! >= 1_800_000L,
             )
             val category = root.android("widgetCategory").orEmpty()
             assertTrue(
@@ -255,7 +256,35 @@ class WidgetDeepLinkTest {
             source.contains("setImageViewBitmap"),
         )
     }
+
+    @Test
+    fun `live canvas widget is lock-safe`() {
+        val provider = mainFile("java/com/pairspace/app/features/widget/LiveCanvasWidgetProvider.kt").readText()
+        assertTrue("the provider must use the pure canvas rule", provider.contains("showsCanvasBitmap("))
+        val guard = provider.indexOf("showsCanvasBitmap(")
+        val store = provider.indexOf("app.canvas.latest()")
+        val decode = provider.indexOf("ImageDecode.sampled")
+        val bitmap = provider.lastIndexOf("setImageViewBitmap")
+        assertTrue("the lock guard must precede the store read", guard in 0 until store)
+        assertTrue("the lock guard must precede the bitmap decode", guard in 0 until decode)
+        assertTrue("no bitmap may be attached before the guard", bitmap > guard)
+        for (forbidden in listOf("FileProvider", "content://", "setImageViewUri")) {
+            assertFalse("$forbidden must not appear in the canvas provider", provider.contains(forbidden))
+        }
+        val placeholder = mainFile("res/layout/widget_live_canvas_placeholder.xml").readText()
+        assertFalse("the locked/empty layout must contain no ImageView", placeholder.contains("<ImageView"))
+        val doodle = mainFile("java/com/pairspace/app/features/doodle/DoodleActivity.kt").readText()
+        assertTrue(doodle.contains("ScreenCaptureGuard.install(this)"))
+        assertFalse("FLAG_SECURE is owned by BaseActivity only", doodle.contains("FLAG_SECURE"))
+        val info = mainFile("res/xml/live_canvas_widget_info.xml").readText()
+        assertTrue("the canvas widget never polls", info.contains("updatePeriodMillis=\"0\""))
+        assertTrue(info.contains("widgetCategory=\"home_screen\""))
+        val refresh = mainFile("java/com/pairspace/app/features/system/WidgetRefresh.kt").readText()
+        assertTrue("requestAll must refresh the canvas widget", refresh.contains("requestCanvas("))
+        val infos = listOf("days_together_widget_info", "couple_widget_info", "live_canvas_widget_info")
+            .map { mainFile("res/xml/$it.xml").readText() }
+        assertEquals("exactly one widget info file declares zero update period", 1, infos.count { it.contains("updatePeriodMillis=\"0\"") })
+        val media = mainFile("java/com/pairspace/app/features/media/MediaFiles.kt").readText()
+        assertTrue("the doodle bytes live under filesDir/doodles", media.contains("DOODLE(\"doodles\")"))
+    }
 }
-
-
-

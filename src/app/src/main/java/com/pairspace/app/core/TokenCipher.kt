@@ -56,6 +56,28 @@ object TokenCipher {
     /** Decrypts a database column; plaintext (legacy rows) values are returned unchanged. */
     internal fun decryptField(value: String): String = decryptWith(FIELD_ALIAS, value)
 
+    /**
+     * Strict decryption for the backup pipeline: distinguishes "no ciphertext" from "ciphertext
+     * we cannot read" so a backup cannot silently write holes (G §1.6).
+     */
+    internal fun decryptFieldStrict(value: String): com.pairspace.app.core.FieldValue {
+        if (value.isEmpty()) return com.pairspace.app.core.FieldValue.Plain("")
+        if (!value.startsWith(PREFIX)) return com.pairspace.app.core.FieldValue.Plain(value)
+        return try {
+            val body = value.substring(PREFIX.length)
+            val split = body.indexOf(SEPARATOR)
+            if (split <= 0) return com.pairspace.app.core.FieldValue.Undecryptable
+            val decoder = Base64.getDecoder()
+            val iv = decoder.decode(body.substring(0, split))
+            val payload = decoder.decode(body.substring(split + 1))
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, secretKey(FIELD_ALIAS), GCMParameterSpec(GCM_TAG_BITS, iv))
+            com.pairspace.app.core.FieldValue.Encrypted(String(cipher.doFinal(payload), Charsets.UTF_8))
+        } catch (e: Exception) {
+            com.pairspace.app.core.FieldValue.Undecryptable
+        }
+    }
+
     /** True when the value carries the encryption prefix (exposed for tests/diagnostics). */
     fun isEncrypted(value: String): Boolean = value.startsWith(PREFIX)
 

@@ -203,10 +203,12 @@ class ExportDeleteContractTest {
             // journeys/affirmations, albums, capsules, song of the day, postcards, lock screen.
             "recipes", "mealPlan", "gifts", "watchParty", "focus", "pet", "journeys",
             "affirmations", "albums", "capsules", "songs", "postcards", "lockScreen",
+            // v1.1: the doodle canvas metadata (paths only; the bytes stay in filesDir/doodles).
+            "doodles",
         )
         val actual = exportBlocks().keys
         assertEquals("export key inventory drifted: ${actual.sorted()}", expected.sorted(), actual.sorted())
-        assertEquals("v6 export must declare 33 top-level keys", 33, actual.size)
+        assertEquals("v1.1 export must declare 34 top-level keys", 34, actual.size)
     }
 
     @Test
@@ -398,7 +400,7 @@ class ExportDeleteContractTest {
             body.contains("cacheDir.listFiles()?.forEach { it.deleteRecursively() }"),
         )
         // v6 phase 1: the three new app-private media directories (A §4.2).
-        for (dir in listOf("albums", "capsules", "postcards")) {
+        for (dir in listOf("albums", "capsules", "postcards", "doodles")) {
             assertTrue(
                 "the wipe must delete filesDir/$dir recursively (MediaKind.$dir export paths)",
                 body.contains("File(filesDir, \"$dir\").deleteRecursively()"),
@@ -450,7 +452,39 @@ class ExportDeleteContractTest {
         assertEquals("all preferences must live in one prefs file", setOf("pairspace_settings"), prefsFiles)
         assertTrue("clearAll() must clear the whole prefs file", settings.contains("fun clearAll() { prefs.edit().clear().apply() }"))
     }
+
+    @Test
+    fun `canvas store and backup staging are exported and wiped`() {
+        val doodles = exportBlocks()["doodles"]
+            ?: error("exportData() lost the top-level doodles key; keys=${exportBlocks().keys.sorted()}")
+        assertTrue(
+            "the doodles export must attach App.instance.canvasExportArray(): $doodles",
+            normalized(doodles).contains("App.instance.canvasExportArray()"),
+        )
+        assertTrue("the canvas export must be guarded: $doodles", normalized(doodles).contains("runCatching"))
+        val body = appWipeBody()
+        assertTrue("delete-all must clear the canvas preferences: $body", body.contains("canvas.clearAll()"))
+        assertTrue(
+            "delete-all must remove the doodle media directory: $body",
+            body.contains("File(filesDir, \"doodles\").deleteRecursively()"),
+        )
+        assertTrue(
+            "delete-all must remove the restore staging/marker tree: $body",
+            body.contains("File(filesDir, \"backup\").deleteRecursively()"),
+        )
+        assertTrue(
+            "delete-all must remove the export share scratch: $body",
+            body.contains("File(cacheDir, \"backup\").deleteRecursively()"),
+        )
+        assertTrue("delete-all must cancel an in-flight backup: $body", body.contains("BackupController.cancel(this)"))
+        assertTrue(
+            "delete-all must clear an in-flight restore marker: $body",
+            body.contains("RestoreGuard.cancelInProgress(this)"),
+        )
+        val store = normalized(source("features/doodle/DoodleStore.kt"))
+        assertTrue("the canvas store owns one preferences file", store.contains("const val PREFS_NAME = \"pairspace_canvas\""))
+        assertTrue("the canvas store can be wiped", store.contains("fun clearAll()"))
+        val app = normalized(source("App.kt"))
+        assertTrue("a restore swap is recovered on the next start", app.contains("RestoreGuard.recover(this)"))
+    }
 }
-
-
-

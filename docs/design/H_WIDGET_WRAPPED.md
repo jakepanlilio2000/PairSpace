@@ -1,8 +1,9 @@
 # H — Doodle canvas, live canvas widget and Couple Wrapped (v1.1 power upgrades)
 
-Status: **design only — nothing in this document is implemented.** No source, resource, manifest or
-test file was changed by this note. It is the implementation contract for agents **F** (doodle +
-widget), **G** (wrapped) and **H** (contracts/gate); file ownership and ordering are in §6.
+Status: **implemented in 1.1.0** on `feat/v1-1-power-upgrades`. It remains the implementation
+contract for the doodle canvas, the live canvas widget, Couple Wrapped and the `canvas.post` sync
+seam; the shipped tree follows §1–§5 and the convergence rules of §8, and the final manifest pins are
+49 activities, 6 receivers, 1 provider, 34 export keys, 34 tables and version 6.
 
 Branch: `feat/v1-1-power-upgrades`. Package root `com.pairspace.app`; source root
 `src/app/src/main/java/com/pairspace/app/` (written `<src>/…`); resources `src/app/src/main/res/`.
@@ -16,24 +17,30 @@ Companion documents, in the order they should be read:
 [`D_INTEGRATION_AUDIT.md`](D_INTEGRATION_AUDIT.md) (current gate evidence).
 
 Grounding: this design was written against the tree at `ae93c54` and every count/name below was read
-from the current sources (manifest, the four contract tests, `Repositories.exportData()`,
+from the current sources (manifest, the contract tests, `Repositories.exportData()`,
 `App.wipeAllData()`, `Db.TABLES`, `MediaFiles`, both widget providers, `WidgetRefresh`,
 `Ui`/`Colorful`/`Theme`, `SettingsStore`, `AppLock`, `ScreenCaptureGuard`, `PhotoCropperActivity`,
 `ImageDecode`, `LanTransport`/`FrameCodec`/`SyncMerge`).
+
+**Read §8 before touching a file.** The wave is implemented by parallel agents, and two v1.1 files
+already exist on the branch with a different shape than this contract
+(`src/app/src/main/java/com/pairspace/app/domain/CoupleWrapped.kt` and
+`.../domain/DoodlePayload.kt`). §8 lists every divergence and the exact convergence step, so an
+implementer never has to choose between this note and the tree by guesswork.
 
 ---
 
 ## 0. Scope, decisions at a glance
 
-Three deliverables, one wiring change:
+Three features, one payload contract, one wiring change:
 
 | # | Deliverable | New files (main) | New files (test) |
 |---|---|---|---|
 | 1 | Doodle canvas | `<src>/domain/Doodle.kt`, `<src>/features/doodle/{DoodleActivity,DoodleView,DoodleRenderer,DoodleStore,DoodleMetaCodec}.kt` | `DoodleDocumentTest`, `DoodleRulesTest`, `DoodleMetaCodecTest` |
-| 2 | Live canvas widget | `<src>/features/widget/LiveCanvasWidgetProvider.kt`, `<src>/domain/CanvasWidget.kt`, `res/xml/live_canvas_widget_info.xml`, `res/layout/{widget_live_canvas,widget_live_canvas_placeholder}.xml` | `CanvasWidgetTest`, `WidgetRequestCodesTest` |
-| 3 | Couple Wrapped | `<src>/domain/CoupleWrapped.kt`, `<src>/features/wrapped/{WrappedActivity,WrappedCardRenderer,WrappedPoster}.kt`, `<src>/features/share/ShareProvider.kt` | `CoupleWrappedPeriodTest`, `CoupleWrappedTest`, `WrappedCardsTest` |
+| 2 | Live canvas widget | `<src>/features/widget/{LiveCanvasWidgetProvider,WidgetRequestCodes}.kt`, `<src>/domain/CanvasWidget.kt`, `res/xml/live_canvas_widget_info.xml`, `res/layout/{widget_live_canvas,widget_live_canvas_placeholder}.xml` | `CanvasWidgetTest`, `WidgetRequestCodesTest` |
+| 3 | Couple Wrapped | `<src>/domain/CoupleWrapped.kt`, `<src>/features/wrapped/{WrappedActivity,WrappedCardRenderer,WrappedPoster,WrappedSourcesLoader}.kt`, `<src>/features/share/ShareProvider.kt` | `CoupleWrappedPeriodTest`, `CoupleWrappedTest`, `WrappedCardsTest` |
 | 4 | Sync payload | `<src>/pairing/CanvasTransfer.kt` | `CanvasTransferTest` |
-| 5 | Wiring | manifest, `App.kt`, `Repositories.kt`, `MediaFiles.kt`, `WidgetRefresh.kt`, `WidgetRedaction.kt`, `RoadmapHubActivity.kt`, `res/values/strings_{doodle,wrapped}.xml` | the four existing contract classes + `ManifestContractTest` deltas (§5.4) |
+| 5 | Wiring | `AndroidManifest.xml`, `App.kt`, `Repositories.kt` (export block), `MediaFiles.kt`, `WidgetRefresh.kt`, `WidgetRedaction.kt`, `RoadmapHubActivity.kt`, `res/values/strings_{doodle,wrapped}.xml`, `res/values/strings.xml` | the existing contract classes + their pin deltas (§5.4, owner H) |
 
 ### 0.1 Invariants this change must not break
 
@@ -76,7 +83,7 @@ Three deliverables, one wiring change:
 | Export keys | 33 | **34** (`+ "doodles"`) |
 | Media directories | `albums`, `capsules`, `postcards` | **+ `doodles`** (`MediaKind.DOODLE`) |
 | Hub | 4 groups / 12 tiles | 4 groups / **14 tiles** (no new group, caps still 4 per group) |
-| JVM suite | 723 tests / 54 classes | ≈ 810 tests / 62 classes (exact count re-derived at gate time, §5.6) |
+| JVM suite | 723 tests / 54 classes | ≈ 810 tests / **63** classes (54 + the 9 new classes listed in §5.6; the exact numbers are re-derived at gate time) |
 
 ### 0.3 Rejected alternatives (so implementation does not re-litigate them)
 
@@ -87,7 +94,7 @@ Three deliverables, one wiring change:
 | Storing strokes as a bitmap only | A bitmap cannot be undone, re-styled, re-exported at another size, or previewed cheaply. Strokes stay the model; bitmaps are the export artefact. |
 | `ACTION_IMAGE_CAPTURE` / camera | `CAMERA` is a forbidden permission token in `ManifestContractTest`. The photo path is SAF `ACTION_OPEN_DOCUMENT` + the existing cropper. |
 | A third bottom tab or a Home card for the doodle | `C_UI_NAV` §1.2 fixes the shell: one hub, three entry rows, no fifth tab. Both new screens mount in the hub (§5.1). |
-| Computing Wrapped stats with new SQL aggregates | The pure engine plus existing capped reads (`checkIns.all()`, `locations.history(5_000)`, …) keeps `data/Db.kt` untouched and makes every rule JVM-testable; the data volumes are tiny (§4.3). |
+| Computing Wrapped stats with new SQL aggregates | The pure engine plus existing capped reads (`checkIns.all()`, `locations.history(5_000)`, …) keeps `data/Db.kt` untouched and makes every rule JVM-testable; the data volumes are tiny (§4.5). |
 
 ---
 
@@ -336,7 +343,7 @@ PhotoCropperActivity.RC_CROP)`, `RESULT_OK` + `EXTRA_OUTPUT` = absolute path of 
 1  "Add photo"  →  Intent(Intent.ACTION_OPEN_DOCUMENT)
                      .addCategory(CATEGORY_OPENABLE).type = "image/*"
                      startActivityForResult(RC_PICK_IMAGE)                  (same shape as SharedAlbumsActivity §"picker")
-2  onActivityResult(RESULT_OK, data.data) → runIo { readBounded(uri, MAX_INPUT_BYTES) }
+2  onActivityResult(RESULT_OK, data.data) → runIo { readBounded(uri, LocalStorageProvider.MAX_INPUT_BYTES) }
 3  staged = providers.storage.saveImage(bytes, extension)                   (LocalStorageProvider: ≤1600 px JPEG)
 4  startActivityForResult(PhotoCropperActivity.intent(this, staged, CropMath.ASPECT_SQUARE, 1024), RC_CROP)
 5  onActivityResult(RC_CROP, RESULT_OK) → croppedPath = data.getStringExtra(EXTRA_OUTPUT)
@@ -662,11 +669,12 @@ Three independent things enforce it (defence in depth, each individually testabl
 3. **Structure:** the placeholder layout has no `ImageView` (§2.3), so even a future edit that
    reaches the decode by mistake cannot paint it.
 
-**Test (agent H, must exist):** `CanvasWidgetTest`
-* `showsCanvasBitmap(true) == false`, `showsCanvasBitmap(false) == true`;
-* `CanvasWidget.state(locked = true, hasDoodle = true/​false) == LOCKED` (both cases — presence must not
-  leak a count);
-* static source assertions in `WidgetDeepLinkTest` (new test method `live canvas widget is
+**Tests (agent H, must exist):**
+* `WidgetRedactionTest` (existing class) — `showsCanvasBitmap(true) == false`,
+  `showsCanvasBitmap(false) == true`;
+* `CanvasWidgetTest` (new) — `CanvasWidget.state(locked = true, hasDoodle = true/​false) == LOCKED`
+  (both cases — presence must not leak a count);
+* static assertions in `WidgetDeepLinkTest` (new test method `live canvas widget is
   lock-safe`): the provider source contains `showsCanvasBitmap(`; the locked branch precedes both
   `canvas.latest()` and `ImageDecode.sampled`; `setImageViewBitmap` appears **after** that branch;
   the string `FileProvider`, `content://` and `setImageViewUri` never appear in
@@ -791,6 +799,10 @@ Rules:
 * a `canvas.post` tombstone (`deleted: true`) deletes the local row **and** the file, so an unpair or
   a partner-side delete wins by the normal LWW rules.
 
+> **Literal note:** `"canvas.post"` is the name used throughout this note, but
+> `domain/DoodlePayload.kt` already publishes `EVENT_ENTITY = "doodle.canvas"` on the branch. That
+> literal wins (§8.2) — one constant, one spelling; nothing else in this section changes.
+
 ### 3.2 Caps and chunking arithmetic (derivation, not preference)
 
 | Constraint | Source | Value |
@@ -892,9 +904,11 @@ resolves to the existing row instead of a duplicate.
 3. **Producer:** `DoodleStore.add` is the only producer (`SyncAdapters.recordCanvasPost(event)` called
    inside the same write), so no UI code can forget to record a new drawing — the `GiftVault`
    single-producer rule.
-4. **Transport:** `LanSyncLink`/`HttpSyncLink` must surface chunk frames: LAN sends each chunk as a
-   `LanFrame.Data` (one `SyncEnvelope`-wrapped chunk per frame, §3.2), HTTPS posts a chunk batch in
-   one push. `SyncWire` gains the two chunk/POST codecs delegating to `CanvasTransfer`.
+4. **Transport:** `LanSyncLink`/`HttpSyncLink` must surface chunk frames: LAN sends each chunk as one
+   `LanFrame.Data` (one `SyncEnvelope`-wrapped chunk per frame, §3.2); the HTTPS path posts **one or
+   two chunks per request** so every encoded envelope stays under the 60 KiB cap (`2 × 22.1 KiB +
+   metadata ≈ 45 KiB`; three would exceed it). `SyncWire` gains the chunk/POST codecs delegating to
+   `CanvasTransfer`.
 5. **Applier:** `SyncEngine.applyMerged` must call the §3.4 pipeline (it needs the transport's chunk
    buffer plus the Android media/store layer, so the applier lives in `features/…`/`pairing/` and is
    injected into the engine, keeping `SyncEngine` socket- and IO-free as B §5.5 requires).
@@ -1318,7 +1332,7 @@ activity.
 |---|---|---|
 | `res/values/strings_doodle.xml` **new** | `doodle_` | title/subtitle, canvas hint, brush names (8), width labels (`Fine`/`Medium`/`Bold`), background labels (`Paper`/`None`), Undo/Clear/Save/Delete, add-photo/remove-photo, empty, toasts (`doodle_saved`, `doodle_deleted`, `doodle_too_large`, `doodle_crop_failed`), delete confirm pair, `doodle_canvas_full` |
 | `res/values/strings_wrapped.xml` **new** | `wrapped_` | §4.9 plus section titles (`wrapped_card_cover/stats/places/moments/money`) and stat captions (check-ins, places, memories, stories, songs, chores, capsules, photos) |
-| `res/values/strings.xml` **edit** | `widget_` | `widget_canvas` ("Live canvas"), `widget_canvas_description`, `widget_canvas_title` ("Latest doodle"), `widget_canvas_caption` ("Tap to doodle back"), `widget_canvas_reply` ("Doodle back"), `widget_canvas_empty` ("No doodle yet"), `widget_canvas_hint` ("Draw something for the other phone"), `widget_canvas_updated` ("Updated %1$s"), and the two already-planned neutral labels `widget_locked_title` ("Your space") and `widget_action_explore` ("Explore") — the couple provider currently keeps those two as local constants; adding the resources lets it drop them |
+| `res/values/strings.xml` **edit** | `widget_` | `widget_canvas` ("Live canvas"), `widget_canvas_description`, `widget_canvas_title` ("Latest doodle"), `widget_canvas_caption` ("Tap to doodle back"), `widget_canvas_reply` ("Doodle back"), `widget_canvas_empty` ("No doodle yet"), `widget_canvas_hint` ("Draw something for the other phone"), `widget_canvas_updated` ("Updated %1$s"), plus the two neutral labels this wave needs anyway: `widget_locked_title` ("Your space") and `widget_action_explore` ("Explore"). Those two currently exist only as `LOCKED_TITLE`/`EXPLORE_LABEL` constants inside `CoupleWidgetProvider`; adding the resources is required for §2.5 copy (the canvas placeholder must resolve them), and dropping the duplicate constants from the couple provider is an **optional** tidy-up that changes no pin — do it only if the diff stays mechanical |
 
 Rules: every `%1$d`/`%1$s` goes through a plural-aware `getString`/`getQuantityString`; no new
 `values-night` colour; no duplicate resource name (the `doodle_`/`wrapped_` prefixes are new to the
@@ -1352,11 +1366,13 @@ Rules: every `%1$d`/`%1$s` goes through a plural-aware `getString`/`getQuantityS
 | `Phase1SchemaContractTest`, `ExportDeleteGapTest` | — | unchanged | **unchanged** (no schema change) |
 | `SecurityFixContractTest`, `NetworkPolicyTest`, `NoTrackingSdkTest` | — | unchanged | **unchanged** (no new permission, no network config, no SDK) |
 
-New contract test class: **`CanvasWidgetPrivacyContractTest`** (or the two new methods in
-`WidgetDeepLinkTest` — pick one and keep it single) pinning the hard invariant of §2.5 end to end:
-the placeholder layout has no image view; the provider source calls `WidgetRedaction.showsCanvasBitmap`
-and returns before `ImageDecode.sampled`; `DoodleActivity` installs `ScreenCaptureGuard` and never
-sets `FLAG_SECURE`; `DoodleStore`/`MediaFiles` keep the bytes under `filesDir/doodles`.
+The hard invariant of §2.5 is pinned **inside the existing `WidgetDeepLinkTest`** as one new method,
+`live canvas widget is lock-safe` — that class already reads every `features/widget/*.kt` source and
+the widget-info XML, so a second class would duplicate its file discovery. No new contract class is
+added for the widget. The method asserts: the placeholder layout has no `<ImageView`; the provider
+source calls `WidgetRedaction.showsCanvasBitmap(` and reaches neither `canvas.latest()` nor
+`ImageDecode.sampled` before the locked branch; `DoodleActivity` installs `ScreenCaptureGuard` and
+never mentions `FLAG_SECURE`; `MediaFiles` keeps the bytes under `filesDir/doodles`.
 
 ### 5.5 Documentation deltas (same change)
 
@@ -1382,14 +1398,15 @@ New pure classes (all JVM, no Android runtime):
 | 1 | `DoodleDocumentTest` | add/commit/clear/undo/redo invariants, redo cleared by a new stroke, `UNDO_DEPTH` cap, `MAX_STROKES` stop, `appendPoint` gap + point cap, draft codec round-trip + malformed decode → empty (~14) |
 | 2 | `DoodleRulesTest` | `clampPoint`, colour/width normalisation, `exportSize`/`fitScale` (never upscale, ≤1024, aspect kept), `isWithinCap`, `requiresSyncReencode`, mime/extension, `validateForSync`, `sanitize`, content-palette bounds (~11) |
 | 3 | `DoodleMetaCodecTest` | encode/decode list, damaged item skipped, empty store, stable ordering, path preserved (~6) |
-| 4 | `CanvasWidgetTest` | `CanvasWidget.state` truth table (locked wins over present), `bitmapEdgePx` clamps 128..512 + monotonic, `WidgetRedaction.showsCanvasBitmap` (~8) |
+| 4 | `CanvasWidgetTest` | `CanvasWidget.state` truth table (locked wins over presence), `bitmapEdgePx` clamps 128..512 + monotonic (~7) |
 | 5 | `WidgetRequestCodesTest` | three families pairwise disjoint for ids 0..9_999, `canvas()` null above `MAX_CANVAS_WIDGET_ID` and for negatives, no Int overflow (~5) |
 | 6 | `CanvasTransferTest` | sha256 shape, `chunkCount` (0, 1, 32, over-cap), slice/reassemble in any order, dup/missing/out-of-range → null, tampered chunk fails the hash, `validateIncoming`/`validateOutgoing` caps, `encodeEvent`/`deleteEvent` shape, b64 size ≤ 32 KiB envelope budget (~12) |
 | 7 | `CoupleWrappedPeriodTest` | `monthOf` incl. Feb 29/28, `yearOf`, `yearToDate` on 1 Jan, previous month/year rollover, `clampToToday` future period, `days`, `key` (~10) |
 | 8 | `CoupleWrappedTest` | empty app, single-month, deterministic `topTags` (count desc/label asc), `streaks` (longest + final), `maxDistanceMeters` (0/1/2 points, NaN skipped), money grouping + `saturatingAdd`, chore week mapping, missing sources, `isSparse` (~16) |
 | 9 | `WrappedCardsTest` | fixed card order, zero cards omitted except COVER, empty copy selection, tag clamping, money rows per currency (~6) |
 
-Updated existing classes (no pin weakened to a range; each is an exact new value):
+Updated existing classes — all six are **H's sole write scope** (§6.3), no pin weakened to a range,
+each is an exact new value:
 
 | Class | Change |
 |---|---|
@@ -1413,27 +1430,27 @@ in `PROJECT_INDEX.md` §4 and `D_INTEGRATION_AUDIT` §1 are then written from th
 
 | # | Task | Files (exclusive writer) | Depends on |
 |---|---|---|---|
-| F1 | `domain/Doodle.kt` + `DoodleDocumentTest`/`DoodleRulesTest` (pure first; no Android imports; SPDX header) | `domain/Doodle.kt`, two test files | — |
-| F2 | `MediaFiles.MediaKind.DOODLE` + `App.canvas`/`canvasExportArray()` + export/wipe hooks (§1.9) | `features/media/MediaFiles.kt`, `App.kt`, `data/Repositories.kt` (export block only), `ExportDeleteContractTest` (export/dir pins) | F1 |
-| F3 | `DoodleStore` + `DoodleMetaCodec` + `DoodleMetaCodecTest` | `features/doodle/{DoodleStore,DoodleMetaCodec}.kt`, test file | F1 |
+| F1 | `domain/Doodle.kt` + `DoodleDocumentTest`/`DoodleRulesTest` (pure first; no Android imports; SPDX header) | `domain/Doodle.kt`, `DoodleDocumentTest`, `DoodleRulesTest` | — |
+| F2 | `MediaFiles.MediaKind.DOODLE` + `App.canvas`/`canvasExportArray()` + the two hooks of §1.9 | `features/media/MediaFiles.kt`, `App.kt`, `data/Repositories.kt` (the `doodles` export block only) | F1 |
+| F3 | `DoodleStore` + `DoodleMetaCodec` + `DoodleMetaCodecTest` | `features/doodle/{DoodleStore,DoodleMetaCodec}.kt`, `DoodleMetaCodecTest` | F1 |
 | F4 | `DoodleRenderer` + `DoodleView` (geometry, touch, square measure) | `features/doodle/{DoodleRenderer,DoodleView}.kt` | F1 |
 | F5 | `DoodleActivity` (screen, toolbars, save pipeline, SAF + cropper hand-off, state, guard) + `strings_doodle.xml` | `features/doodle/DoodleActivity.kt`, `res/values/strings_doodle.xml`, manifest activity line | F2, F3, F4 |
-| F6 | `domain/CanvasWidget.kt` + `WidgetRedaction.showsCanvasBitmap` + `WidgetRequestCodes.kt` + their tests | `domain/{CanvasWidget,WidgetRedaction}.kt`, `features/widget/WidgetRequestCodes.kt`, three test files | F1 (uses `Doodle.MAX_DIM_PX`) |
+| F6 | `domain/CanvasWidget.kt` + `WidgetRedaction.showsCanvasBitmap` + `WidgetRequestCodes.kt` + their tests | `domain/CanvasWidget.kt`, `domain/WidgetRedaction.kt` (add one function), `features/widget/WidgetRequestCodes.kt`, `CanvasWidgetTest`, `WidgetRequestCodesTest` | F1 (uses `Doodle.MAX_DIM_PX`) |
 | F7 | `LiveCanvasWidgetProvider` + `res/xml/live_canvas_widget_info.xml` + two layouts + widget strings + manifest receiver | `features/widget/LiveCanvasWidgetProvider.kt`, `res/xml/live_canvas_widget_info.xml`, `res/layout/widget_live_canvas*.xml`, `res/values/strings.xml` (widget block), manifest | F6 |
 | F8 | `WidgetRefresh.requestCanvas` + `requestAll` extension; call sites after save/delete | `features/system/WidgetRefresh.kt`, `DoodleActivity` call sites | F7 |
-| F9 | Update `ManifestContractTest`, `WidgetDeepLinkTest`, `WidgetRedactionTest` pins for F's scope | those three test files | F2, F5, F7, F8 |
+| F9 | Green-build note: F's own new tests must pass; the six **existing** contract classes stay H's single-writer scope (§6.3 phase 7), so F stops at "compiles + new tests green" and hands the pins to H | — (no test file) | F2, F5, F7, F8 |
 
 ### 6.2 Agent G — Couple Wrapped
 
 | # | Task | Files (exclusive writer) | Depends on |
 |---|---|---|---|
-| G1 | `domain/CoupleWrapped.kt` + `CoupleWrappedPeriodTest` + `CoupleWrappedTest` | `domain/CoupleWrapped.kt`, two test files | — |
-| G2 | `CoupleWrappedCards` (pure card construction) + `WrappedStrings` + `WrappedCardsTest` | part of `domain/CoupleWrapped.kt` (or `domain/WrappedCards.kt` if G prefers a second file — declare it in the task before writing) + test | G1 |
+| G1 | `domain/CoupleWrapped.kt` (periods, sources, stats, aggregation) + `CoupleWrappedPeriodTest` + `CoupleWrappedTest` | `domain/CoupleWrapped.kt`, two test files | — |
+| G2 | `CoupleWrappedCards` + `WrappedStrings` in the **same** `domain/CoupleWrapped.kt` + `WrappedCardsTest` | `domain/CoupleWrapped.kt` (second commit, same file), `WrappedCardsTest` | G1 |
 | G3 | `WrappedSourcesLoader` (per-source `runCatching`) | `features/wrapped/WrappedSourcesLoader.kt` — **no** `data/Repositories.kt` edit, so G and F never share that file | G1 |
 | G4 | `WrappedCardRenderer` + `WrappedPoster` (palette tokens only, locale-safe, money via `ExpenseSplit.formatMinor`) | `features/wrapped/{WrappedCardRenderer,WrappedPoster}.kt` | G2 |
 | G5 | `ShareProvider` + manifest provider entry + `cacheDir/wrapped` lifecycle | `features/share/ShareProvider.kt`, manifest | — |
 | G6 | `WrappedActivity` + `strings_wrapped.xml` + hub media tile + manifest activity | `features/wrapped/WrappedActivity.kt`, `res/values/strings_wrapped.xml`, `features/hub/RoadmapHubActivity.kt` (**media group only**, one tile), manifest | G3, G4, G5 |
-| G7 | Update `ManifestContractTest` (provider), `RoadmapNavContractTest` (tiles/counts), `ExportDeleteContractTest` if G touched it | those test files | G5, G6 |
+| G7 | Green-build note: G's own new tests must pass; the existing contract classes are H's scope (phase 7) | — (no test file) | G5, G6 |
 
 ### 6.3 Ordering and write-scope collision rules
 
@@ -1455,7 +1472,10 @@ phase 7 (contracts, single owner):         H  — manifest counts, hub shape, wi
 
 Hard rules: one writer per file at a time; `data/Repositories.kt`, `App.kt`,
 `features/hub/RoadmapHubActivity.kt`, `AndroidManifest.xml` and `res/values/strings.xml` are shared
-scopes (each listed as a dependency above); new test files belong to the agent whose code they pin;
+scopes (each listed as a dependency above); a **new** test file belongs to the agent whose code it
+pins; the six **existing** contract classes (`ManifestContractTest`, `RoadmapNavContractTest`,
+`WidgetDeepLinkTest`, `WidgetRedactionTest`, `ExportDeleteContractTest`,
+`WidgetKeyguardContractTest`) are H's sole write scope in phase 7, so no pin is edited by two agents;
 every task declares its SPDX header and its `// docs/design/H_WIDGET_WRAPPED.md §x` reference in the
 class KDoc, so H can map a failure to a section.
 
@@ -1484,3 +1504,43 @@ class KDoc, so H can map a failure to a section.
 | `checkIns.all(10_000)` / `locations.history(5_000)` scanned for Wrapped | Both are existing capped reads, run once per screen open on `App.io`, filtered in memory; no new index and no schema change. If a real device ever exceeds the caps, the stat is a lower bound — documented rather than silently wrong. |
 | Canvas sync is designed but not wired | §3.6 states exactly what Phase 3 must provide; `PROJECT_INDEX` §6 keeps remote content sync **open**, and §5.5 forbids describing `canvas.post` as shipped. |
 | Request-code drift across the three widget providers | `WidgetRequestCodes` owns the arithmetic (tested); the two existing providers keep their private helpers and are never edited, so their shipped request codes cannot move. |
+
+---
+
+## 8. Reconciliation with the v1.1 tree (read first when implementing)
+
+Two files of this wave already exist on the branch, written by parallel agents before this note was
+final. They are **close to** this contract but not identical; the differences below are the complete
+list, each with the one-line convergence. Unless the lead rules otherwise, the shape in §1–§4 is
+normative and these two files are adjusted rather than replaced.
+
+### 8.1 `domain/CoupleWrapped.kt` (exists, ~330 lines)
+
+| Aspect | Tree today | This contract | Convergence |
+|---|---|---|---|
+| Entry points | `forMonth(year, month, input)` / `forYear(year, input)` returning `Summary` | `compute(period: WrappedPeriod, sources: WrappedSources): WrappedStats` plus the period helpers | Keep both: implement `compute` as the engine and make `forMonth`/`forYear` thin adapters (`compute(monthOf(...), sources)`), so the existing screen call sites and the new tests share one path |
+| Period type | `enum Period { MONTH, YEAR }` + `year`/`month` fields on the summary | `WrappedPeriod(kind, start, endInclusive)` with `key`, `days`, `clampToToday` | Adopt `WrappedPeriod`; the summary keeps `year`/`month` as derived fields |
+| Clan of cards | 5 fixed cards `DAYS, STREAK, PLACES, MEMORIES, MONEY` with copy inline | 5 layouts `COVER, STATS, PLACES, MOMENTS, MONEY`, copy from `WrappedStrings` | Keep the tree's five-panel story (it is better product-wise than COVER+4) but move the copy into `WrappedStrings`; the renderer then cannot hard-code English (§4.6) |
+| Moods/activities | one `topMood` / `topActivity` string | `topMoods`/`topActivities` ≤ 3 with count-desc/label-asc ordering | Add the lists; `topKey` stays as the "first of the list" helper (same ordering, so no behaviour change for one item) |
+| Missing stats | no capsules, photos only as a count, chores from a passed-in count | `capsulesOpened`, `albumPhotos`, chores from Monday week indices | Add the two fields and the chore-week mapping (§4.4) |
+| Money | `formatMoney(minor, currency)` divides by 100 | `ExpenseSplit.formatMinor` (fraction digits from the ISO code) | Replace the body with `ExpenseSplit.formatMinor`: the tree version prints `1000.00 JPY` for ¥1,000, which is a real bug on a zero-decimal currency |
+| Distance | `distanceMeters` passed in by the caller | engine computes it from the period's fixes (`maxDistanceMeters`) | Keep the field but fill it from the engine; a caller-supplied number cannot be unit-tested and duplicates `Geo` |
+| Streak | consecutive days ending at `today` (or yesterday) | `longestCheckInStreak` + `finalCheckInStreak` **inside the period** | Keep `checkInStreak` as the "current streak" helper and add the two period-scoped numbers; the card uses the period one, the home surface keeps the current one |
+| Locale | month names from a hard-coded `MONTHS` array | `DateTimeFormatter.ofPattern("LLLL yyyy", locale)` | Pass `periodLabel` in from the UI (`WrappedStrings`), so the engine stays free of locale decisions |
+
+### 8.2 `domain/DoodlePayload.kt` (exists, ~150 lines)
+
+| Aspect | Tree today | This contract | Convergence |
+|---|---|---|---|
+| Sync entity | `EVENT_ENTITY = "doodle.canvas"` | `CanvasTransfer.ENTITY = "canvas.post"` | Adopt the tree's `"doodle.canvas"` — it is already written and one constant is one constant; §3.3's schema and all caps are unchanged, only the literal changes |
+| Framing cap | "relay and pairing tunnel cap a frame at 256 KiB after base64" | 16 KiB raw chunks (driven by the 32 KiB `SyncEntities` per-entity payload cap, §3.2) | No conflict: 16 KiB raw → 21.8 KiB base64 is *below* 256 KiB, so the tree's looser cap never binds. Keep 16 KiB and document that the 32 KiB entity cap is the binding one |
+| Hash idempotency | SHA-256 of the image bytes is the identity | same (`CanvasTransfer.sha256Hex`, `DoodleStore.byHash`) | Aligned; `DoodlePayload` becomes the shared helper and `CanvasTransfer` delegates to it instead of duplicating `MessageDigest` |
+| Lock surface | `widgetSummary` returns a constant + count string for the locked widget | §2.5: the locked surface renders **nothing but** the static placeholder (no count, no summary) | Keep `widgetSummary` for other neutral surfaces, but the live canvas widget must not call it: a drawing count is private activity. This is deliberately **stricter** than `C_UI_NAV` §3.4 (which permits counts like "2 unread") because a canvas count has no actionable meaning behind a lock |
+| Caps | `MAX_IMAGE_PX = 1024`, `MAX_SYNC_BYTES = 512 KiB` | identical (§1.2, §3.3) | Aligned; `Doodle.MAX_DIM_PX`/`MAX_BYTES` and `DoodlePayload` should reference one owner (keeper: `Doodle`, with `DoodlePayload` delegating) |
+
+### 8.3 Rule for the whole wave
+
+When a tree file and this note disagree: **the smaller, already-tested change wins**, unless the
+disagreement is one of the five hard invariants (§0.1) or the app-lock rule (§2.5). In that case this
+note wins and the tree file changes, because those five are the ones a later reader cannot re-derive
+from the code.

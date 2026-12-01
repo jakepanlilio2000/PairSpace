@@ -1,10 +1,9 @@
 # G — v1.1 power upgrades: `.pairspace` encrypted backup, NSD discovery, pure-Kotlin QR, zero-knowledge relay
 
-Status: **design only — nothing in this document is implemented, and no source, manifest, resource
-or test file is changed by this note.** Every table, signature, byte offset and test name below is a
-target for the implementation batches C/D/E (§6). `PROJECT_INDEX.md` §6 must keep describing
-encrypted backup, service discovery and the relay as **open** until the code is in the tree and the
-suite is green.
+Status: **implemented in 1.1.0** on `feat/v1-1-power-upgrades`. Every byte offset,
+signature and limit below is the shipped contract and is pinned by a JVM test; the decisions taken
+where the note left a choice are recorded in §8. `PROJECT_INDEX.md` §1/§2/§3/§6 describe the shipped
+surfaces, and the remaining open item (remote content sync over the relay) stays open.
 
 Companion reading: [`PROJECT_INDEX.md`](../../PROJECT_INDEX.md) (feature map, invariants, pins),
 [`AGENTS.md`](../../AGENTS.md) (privacy contract, quality gates), [`docs/LAN_PAIRING.md`](../LAN_PAIRING.md)
@@ -77,22 +76,26 @@ the app can no longer read on the device that wrote it.
 ### 1.1 File layout (byte-exact)
 
 ```text
-+--------------------------------------------------+
-| header (91 bytes, §1.2)                          |   plaintext, authenticated by headerTag
-+--------------------------------------------------+
-| chunk 0      : manifest JSON (§1.4)              |   AES-256-GCM
-| chunk 1..N-1 : payload entries (§1.5)            |
-| chunk N      : FINAL (empty plaintext, tag only) |   authenticates chunk count + total length
-+--------------------------------------------------+
++------------------------------------------------------+
+| header (103 bytes, §1.2)                             |  plaintext, authenticated by headerTag
++------------------------------------------------------+
+| chunk 0 .. m-1        : manifest JSON bytes (§1.4)   |  AES-256-GCM, m = ceil(manifestLength/chunkSize)
+| chunk m .. N-1        : payload entry stream (§1.5)  |
+| chunk N (index FFFF)  : FINAL, empty plaintext       |  tag authenticates chunk count + payload length
++------------------------------------------------------+
 ```
 
-There are no trailing bytes after the final chunk; a reader that finds any rejects the file
-(`trailing_data`). The whole payload is one logical byte stream split into ≤ 1 MiB chunks, so an
-entry may span chunks and a chunk may hold several entries.
+`manifestLength`, `totalPayloadLength` and `totalChunks` are **header fields**, so every chunk —
+including the manifest chunks — authenticates the same three values. That is what makes the reader
+able to verify chunk 0 before it has parsed the manifest (the alternative, deriving the totals from
+the manifest, would leave the first chunk unauthenticated). There are no trailing bytes after the
+FINAL chunk; a reader that finds any rejects the file (`trailing_data`). The payload is one logical
+byte stream split into chunks of at most `chunkSize`, so an entry may span chunks and a chunk may hold
+several entries.
 
 ### 1.2 Header
 
-All integers big-endian. `HEADER_BYTES = 91`.
+All integers big-endian. `HEADER_BYTES = 103`.
 
 | Off | Size | Field | Value / rule |
 |---|---|---|---|
@@ -105,13 +108,20 @@ All integers big-endian. `HEADER_BYTES = 91`.
 | 44 | 1 | `noncePrefixLength` | `8` |
 | 45 | 8 | `noncePrefix` | `SecureRandom` per archive |
 | 53 | 1 | `cipherId` | `1` = AES-256-GCM, 128-bit tag |
-| 54 | 1 | `framingId` | `1` = 1 MiB chunks, u32 index, per-chunk nonce |
+| 54 | 1 | `framingId` | `1` = per-chunk nonce, u32 index, FFFF = FINAL |
 | 55 | 4 | `chunkSize` | `1_048_576`; reader accepts `64 KiB .. 4 MiB` |
 | 59 | 2 | `flags` | bit 0 = manifest v1; every other bit must be 0 |
-| 61 | 4 | `reserved` | must be 0 |
-| 65 | 8 | `createdAtMs` | informational (authenticated, never trusted for policy) |
-| 73 | 2 | `headerLength` | `91` (must equal the bytes actually read) |
-| 75 | 16 | `headerTag` | `HMAC-SHA256(K_header, bytes[0..75))[0..16)` |
+| 61 | 4 | `manifestLength` | bytes of manifest JSON; `1 .. 1_048_576` (`manifest_too_large`) |
+| 65 | 8 | `totalPayloadLength` | bytes of the entry stream (manifest excluded); `0 .. 4 GiB` |
+| 73 | 4 | `totalChunks` | `2 + ceil(manifestLength/chunkSize) + ceil(totalPayloadLength/chunkSize)`; `≤ 131_072` |
+| 77 | 8 | `createdAtMs` | informational (authenticated, never trusted for policy) |
+| 85 | 2 | `headerLength` | `103` (must equal the bytes actually read) |
+| 87 | 16 | `headerTag` | `HMAC-SHA256(K_header, bytes[0..87))[0..16)` |
+
+Cross-checks the reader performs on the header (all `bad_header`): `manifestLength ≥ 1`,
+`totalChunks` equals the formula above, `totalChunks × chunkSize ≥ totalPayloadLength`, and
+`headerLength == 103`. A header that disagrees with itself cannot make the reader allocate more than
+the documented caps.
 
 Key schedule (all pure `javax.crypto`; no `android.*`):
 
@@ -124,9 +134,10 @@ K_field  = HKDF-SHA256(K_pass, salt, info = "pairspace.backup.field.v1",  len = 
 
 Validation order in the reader — **header first, chunks second**:
 
-1. length ≥ `91` (`truncated`);
-2. magic / `formatVersion` / `kdfId` / `cipherId` / `framingId` / `flags` / `reserved` /
-   `headerLength` / `saltLength` / `noncePrefixLength` / `chunkSize` bounds (`bad_header`);
+1. length ≥ `103` (`truncated`);
+2. magic / `formatVersion` / `kdfId` / `cipherId` / `framingId` / `flags` / `headerLength` /
+   `saltLength` / `noncePrefixLength` / `chunkSize` bounds / the three shape cross-checks
+   (`bad_header`);
 3. derive `K_pass`, compare `headerTag` in constant time — mismatch is reported as
    `bad_passphrase_or_damaged` (one code, two indistinguishable causes; the UI says "wrong
    passphrase, or the file was damaged");
@@ -151,38 +162,48 @@ offset 25 ciphertext               AES-256-GCM(plaintext), tag appended by the J
 index because `N ≤ 131_072` for the 4 GiB cap). No random-nonce collision reasoning is involved.
 
 Authenticated data — identical shape for every chunk, so a chunk cannot be moved between archives,
-reordered, re-labelled as FINAL, or reused with a different manifest:
+reordered, re-labelled as FINAL, or reused with a different manifest. All three totals come from the
+(already authenticated) header:
 
 ```text
-aad = headerBytes[0..91)
+aad = headerBytes[0..103)
       || u32BE chunkIndex
-      || u8 chunkFlags
+      || u8    chunkFlags
       || u32BE plaintextLength
-      || u32BE totalChunks         // writer knows it: manifest carries the exact payload length
-      || u64BE totalPayloadLength  // sum of every entry body, manifest-derived
+      || u32BE totalChunks          // header field
+      || u64BE totalPayloadLength   // header field, entry stream only (manifest excluded)
 ```
 
-**Final tag.** The writer knows `totalPayloadLength` before it writes chunk 0 (it hashed every entry
-in pass 1, §1.6), hence `totalChunks = ceil(totalPayloadLength / chunkSize) + 1`. The FINAL chunk has
-an empty plaintext, `chunkFlags = 1`, `chunkIndex = 0xFFFF_FFFF`, and its tag authenticates
-`totalChunks` + `totalPayloadLength`. Consequences, all tested: truncating a stream, appending a
-valid-looking chunk, dropping the middle of a stream, or splicing another archive's chunk fails on
-the tag; a file that ends one byte early fails as `truncated` before any tag work.
+**Final tag.** The FINAL chunk (`chunkIndex = 0xFFFF_FFFF`, `chunkFlags = 1`, empty plaintext) closes
+the stream: its tag is the only thing that proves the archive is complete and untampered, because it
+authenticates `totalChunks` and `totalPayloadLength` — values the writer computed after hashing every
+entry in pass 1 (§1.6) and before writing byte 104. Consequences, all tested: truncating a stream,
+appending a valid-looking chunk, dropping the middle, or splicing another archive's chunk fails on a
+tag; a file that ends one byte early fails as `truncated` before any tag work; a chunk whose index
+does not equal the expected one fails as `chunk_out_of_order` even if its own tag is valid.
 
-Reader loop (single pass, constant memory):
+Reader loop (single pass, constant memory, manifest buffered up to `MAX_MANIFEST_BYTES`):
 
 ```text
-read chunk header -> validate index == expected, flags, lengths, nonce == prefix||index
-verify tag -> on failure: auth_failed (never advance the expected index on failure)
-deliver plaintext to the entry parser
-if FINAL: assert expected == totalChunks and deliveredPayload == totalPayloadLength and EOF
+expected = 0
+while true:
+  read chunk header -> validate index == expected, flags, plaintextLength, nonce == prefix||index
+  verify tag over the AAD above -> on failure: auth_failed (expected never advances)
+  if expected < manifestChunks: append plaintext to the manifest buffer (cap: MAX_MANIFEST_BYTES)
+  else if chunkFlags == FINAL: assert expected == totalChunks, manifest parsed,
+                               deliveredPayload == totalPayloadLength, and EOF
+  else: deliver plaintext to the entry parser
+  expected += 1
 ```
+
+The manifest may span several chunks when `chunkSize` is small (`manifestChunks =
+ceil(manifestLength / chunkSize)`); the payload then occupies `manifestChunks .. totalChunks-2`.
 
 Limits (`BackupLimits`): `MAX_ARCHIVE_BYTES = 4 GiB`, `MAX_ENTRIES = 1_500`,
 `MAX_SINGLE_ENTRY_BYTES = 256 MiB`, `MAX_MANIFEST_BYTES = 1 MiB`, `MAX_DB_BYTES = 512 MiB`.
 Every limit is checked before allocating a buffer.
 
-### 1.4 Manifest JSON (chunk 0)
+### 1.4 Manifest JSON (chunks 0..m-1)
 
 Hand-written strict JSON, because the JVM suite cannot use `org.json` (the same reason
 `B_SYNC_PAIRING.md` §6.4 hand-writes `SyncWire`). `domain/backup/MiniJson.kt` is a ~150-line writer
@@ -219,14 +240,17 @@ Rules: required members are `format`, `createdAt`, `app`, `database`, `files`, `
 `fieldEncryption`; unknown members are ignored (forward compatibility) but a *missing* required one
 is `manifest_invalid`. `files` is sorted by `entry`, unique, and every entry must be a relative POSIX
 path inside the app-private root (§1.8). `counts` is display-only and never trusted. The manifest is
-written *first* so a restore can plan before writing; it is inside chunk 0, therefore authenticated
-twice (GCM + per-file SHA-256 for the payload entries).
+written *first* so a restore can plan before it writes anything; it is inside the authenticated
+chunk stream, so it cannot be modified without failing a tag, in addition to the per-entry SHA-256
+check. The manifest is assembled in memory (≤ `MAX_MANIFEST_BYTES`) after pass 1 has hashed every
+entry, because the header has to carry `manifestLength`, `totalPayloadLength` and `totalChunks`
+before the first chunk is sealed (§1.2).
 
 The per-file SHA-256 is a **manifest cross-check**, not the security boundary: GCM already proves
 integrity of the whole stream. Its jobs are (a) verifying each entry to its manifest row before any
 database swap, (b) a diagnosable "which photo is bad" message, and (c) a future partial-restore path.
 
-### 1.5 Payload entries (chunks 1..N-1)
+### 1.5 Payload entries (chunks m..N-1)
 
 The concatenation of data-chunk plaintexts is one byte stream of entries, in manifest order:
 
@@ -306,6 +330,18 @@ file was made by another tool. An empty value stays empty (never `enc:v1:` of `"
 3. Iterate `BackupFieldColumns.ALL` (the exact 45-call-site inventory of `data/Db.kt`, pinned by
    §1.12) inside **one transaction**: read, strict-decrypt, re-wrap, update. Then `VACUUM`.
 4. `PRAGMA integrity_check` must be `ok`; count rows for `counts`.
+5. **pass 1 (no output):** hash the migrated snapshot and every media file with SHA-256, collect
+   sizes, and build the manifest JSON in memory. Nothing is written yet, which is why a backup can
+   still be abandoned without leaving a file.
+6. **pass 2 (write):** encode the header (`manifestLength`, `totalPayloadLength`, `totalChunks`) →
+   seal the manifest chunks → stream the entry chunks (database entry first) → seal the FINAL chunk.
+   The output is the SAF `OutputStream` directly, or `cacheDir/backup/<uuid>.pairspace` for the
+   share path; there is no other intermediate.
+
+Ordering is normative: the header has to precede the chunks, and it can only be written once every
+size is known. `BackupController` therefore runs the whole of pass 1 on `App.io` before it opens the
+destination document, and reports progress per hashed entry (a 200-photo archive is two passes over
+the media, never a second copy of it).
 
 ### 1.7 Passphrase policy (pure, `BackupPolicy`)
 
@@ -440,17 +476,20 @@ Temp-file rules (normative):
 object BackupFormat {
     const val MAGIC = "PSBK1"
     const val FORMAT_VERSION = 1
-    const val HEADER_BYTES = 91
+    const val HEADER_BYTES = 103
     const val CHUNK_HEADER_BYTES = 25
     const val FINAL_INDEX = 0xFFFF_FFFF.toInt()
     fun encodeHeader(header: BackupHeader): ByteArray
     fun readHeader(source: ByteArray): Outcome<BackupHeader>
     fun encodeChunk(index: Int, flags: Int, nonce: ByteArray, ciphertext: ByteArray): ByteArray
-    fun chunkAad(header: ByteArray, index: Int, flags: Int, plaintextLen: Int,
-                 totalChunks: Int, totalPayloadLen: Long): ByteArray
+    fun chunkAad(header: BackupHeader, headerBytes: ByteArray, index: Int, flags: Int,
+                 plaintextLen: Int): ByteArray
+    fun totalChunks(manifestLength: Int, totalPayloadLength: Long, chunkSize: Int): Int
 }
 data class BackupHeader(val iterations: Int, val salt: ByteArray, val noncePrefix: ByteArray,
-                        val chunkSize: Int, val createdAtMs: Long)
+                        val chunkSize: Int, val manifestLength: Int,
+                        val totalPayloadLength: Long, val totalChunks: Int,
+                        val createdAtMs: Long)
 
 // domain/backup/BackupCrypto.kt
 object BackupCrypto {
@@ -523,7 +562,7 @@ title + one actionable sentence, exactly like `PairingCopy`.
 
 | Class | Covers |
 |---|---|
-| `BackupFormatTest` | header round-trip; every rejected field; header-tag tamper; truncation at each of the first 91 offsets; chunk header encode/decode; nonce = prefix‖index |
+| `BackupFormatTest` | header round-trip; every rejected field; self-inconsistent `totalChunks`/`manifestLength`; header-tag tamper; truncation at each of the first 103 offsets; chunk header encode/decode; nonce = prefix‖index; multi-chunk manifest when `chunkSize` is 64 KiB |
 | `BackupCryptoTest` | PBKDF2-HMAC-SHA256 known answer for `("password","salt",c=1,dkLen=32)` = `120fb6cf…be17b`; HKDF determinism; GCM open with wrong AAD/nonce/key returns null; `wipe()` zeroes |
 | `BackupPolicyTest` | NFC composes `e`+U+0301; code-point length (emoji counts as 2 UTF-16 units but 1 point); surrogate/control rejection; strength bands; iterations bounds |
 | `BackupManifestTest` | round-trip; unknown member ignored; missing member rejected; duplicate path rejected; > 1 MiB rejected; strict numbers |
@@ -912,14 +951,14 @@ TypeScript, no bundler, no framework.
 
 ### 4.2 Wire contract (matches the Android HTTPS sync provider)
 
-Paths follow [`F_SYNC_RUNTIME.md`](F_SYNC_RUNTIME.md) §2.4 (and `B_SYNC_PAIRING.md` §6.2) exactly —
+Paths follow [`F_SYNC_RUNTIME.md`](F_SYNC_RUNTIME.md) §2.3 (and `B_SYNC_PAIRING.md` §6.2) exactly —
 `/v1/sync/push`, `/v1/sync/pull`, `/v1/sync/health` — plus `/v1/sync/ack` for delivery confirmation.
 A trailing slash is accepted and normalized, so both `/v1/sync/push` and `/v1/sync/push/` work. Auth
 header, error codes and size limits mirror that contract. The one difference is what the server sees:
 
 | Provider | Body crossing the TLS link | Server can read the events? |
 |---|---|---|
-| `HttpSyncProvider` (F §2.4, "dumb relay") | the plaintext `SyncWire` message, 60 KiB cap | **yes** — a trusted, operator-run relay |
+| `HttpSyncProvider` (F §2, "dumb relay") | the plaintext `SyncWire` message, 60 KiB cap | **yes** — a trusted, operator-run relay |
 | `relay/` (this note) | the same `SyncWire` message sealed into an opaque `box` (§4.3) | **no** — the server has no key |
 
 Both speak the same paths, the same `{"v":1,"ok":…}` response shape and the same `Outcome.Err`
@@ -1145,6 +1184,11 @@ Both sides are tested without a network and without each other:
 
 **Android (JVM, no Node needed):**
 
+- `RelayQueuePolicyTest`: a **test-source-set** mirror of §4.4 (caps, TTL, lease/purge, rate window,
+  pull limit) that loads the same numbers from `relay/contract/v1.json`, so the Android suite pins the
+  server's policy without spawning a process. The mirror lives under
+  `app/src/test/java/com/pairspace/app/` (test-only), not in `domain/`: shipping a copy of the
+  server's policy in the APK would be dead code, and two shipped copies could drift.
 - `RelayWireTest` (pure): `RelayFrames.seal`/`open` round-trip for roles A and B; a frame opened under
   the wrong direction key fails; a changed `to`/`frameId`/`from` fails the AAD; box version 2 fails;
   the exact JSON body strings for push/pull/ack/health equal the fixtures in `relay/contract/v1.json`.
@@ -1252,6 +1296,13 @@ Ownership is by **file**, not by feature, so no two agents edit one file. Waves:
 no Android file touched (all three run in parallel); W2 is the Android layer (disjoint files); W3 is
 the docs + full gate (single owner).
 
+> **Letter naming.** C/D/E below are *this document's* three implementation batches. `F_SYNC_RUNTIME.md`
+> §8.1 uses its own D/E mapping for its batch; the two are independent, and the rule that keeps them
+> compatible is the one in the ordering list below — one file, one owner, across all three notes.
+> Concretely: `App.kt` + `AndroidManifest.xml` → C (here); `SyncWire`/`LanSyncLink`/`SyncCoordinator`
+> → F's D; `PairingActivity.kt` / `PairingCrypto.kt` → D (here); `RemoteProviders.kt` → F's D if it
+> lands `HttpJson.requestText` first, else E (here).
+
 ### Agent C — `.pairspace` backup + restore (+ the only `App.kt`/manifest editor)
 
 | # | Task | Files (owned exclusively) | Depends on |
@@ -1311,7 +1362,11 @@ names on the shared task board (or lands them with E1).
    `PROJECT_INDEX.md` §6 for the parts that actually shipped.
 4. A batch that needs a file owned by another agent leaves the change to that agent; nothing is
    "just a one-liner" across an ownership boundary (that is how the wipe registry gets broken).
-5. Every W1 batch must leave the suite green with the *unchanged* pins; only C7
+5. **Documentation is a single-owner artefact at the end.** `PROJECT_INDEX.md`, `AGENTS.md` §5,
+   `CHANGELOG.md` and `docs/LAN_PAIRING.md` are edited by **one** integration batch after the other
+   waves are merged — never by two parallel agents, and never before the suite has run, so the test
+   totals written there are measured, not forecast.
+6. Every W1 batch must leave the suite green with the *unchanged* pins; only C7
    (`ManifestContractTest` 46→47, the two wipe lines) and E7 (documented totals) move a pin, and each
    moves it to an exact value, never a range.
 
@@ -1330,3 +1385,46 @@ names on the shared task board (or lands them with E1).
    v7 work; nothing here widens the single-peer assumption.
 5. **mDNS on client-isolated APs** cannot be fixed in the app; discovery is a convenience and the
    manual code plus the QR are the guaranteed paths.
+
+### 7.1 Reconciliation with the drafts that exist while this note is being written
+
+This note was written against `feat/v1-1-power-upgrades` at `ae93c54`. While it was being written,
+uncommitted implementation drafts appeared in the tree (`domain/QrMatrix.kt`,
+`domain/BackupArchive.kt`, `domain/RelayQueue.kt`, `pairing/PairingQrPayload.kt`, `domain/Json.kt`).
+They are not referenced as shipped, and the constants below **differ from this design**. The rule for
+the first implementation commit is: pick one value, pin it in a test, and update this section in the
+same change — a silent divergence is the failure mode, not the difference itself.
+
+| Item | This design (normative here) | Observed in the draft | Decision required |
+|---|---|---|---|
+| Archive magic | 5-byte binary `PSBK1` | text `PAIRSPACE-BACKUP` | one magic; the brief for this note specifies `PSBK1` |
+| KDF iterations | `600_000` (reader accepts `100_000..2_000_000`) | `120_000` | raise to the design value; a 120k archive stays readable via the header range |
+| Salt | 32 bytes | 16 bytes | 32; the field is length-prefixed either way |
+| Chunk size | 1 MiB | 64 KiB | either is legal (`64 KiB..4 MiB` on read); 1 MiB reduces per-chunk overhead |
+| Manifest cap | 1 MiB | 4 MiB | 1 MiB is enough for 1,500 entries; keep the tighter cap |
+| Minimum passphrase | 12 code points, NFC | 8 | 12 + NFC (§1.7); the policy is the security control |
+| QR API | `QrMatrix.encode(text, ecc): BooleanMatrix?` + `finders/timing/alignment` | `encodeText(...): QrCode?` with `isDark(x,y)` | keep both names in one object (`encode` delegates to `encodeText`) so neither the brief nor the draft breaks |
+| JSON | `MiniJson` (backup) + one shared `domain/Json.kt` | a shared `Json.kt` exists | one strict codec shared by backup and relay; delete the duplicate rather than keeping two parsers |
+| Relay language | one Node-stdlib file (`relay/server.mjs`), `node --test` | a Kotlin model mirrors a Python-stdlib server | both satisfy "stdlib only, nothing to install"; ship **one** server. The wire contract (§4.2) is the authority, not the language |
+| Relay limits | 61,472 B box, pull ≤ 4, 64 frames/1 MiB per recipient, push 30/min | 256 KiB frame, pull ≤ 32, 64 frames/4 MiB, 120/min | one number set, in `relay/contract/v1.json`; the Kotlin policy mirror loads the same file so a change is one edit |
+| Queue policy mirror | test source set only (`RelayQueuePolicyTest`) | `domain/RelayQueueModel.kt` (shipped) | keep the mirror **out of the APK**: a shipped copy is dead code and a second place to drift |
+
+The QR draft's ECC-M/version-1..10/quiet-zone-4 shape already matches §3, so only the entry-point
+name and the return type need reconciling.
+
+---
+
+## 8. Implementation status (1.1.0) — decisions taken
+
+This note was implemented as designed; where §7.1 left a choice, the shipped value is:
+
+| Item | Shipped decision | Pinned by |
+|---|---|---|
+| Archive magic / header | 5-byte `PSBK1`, 103-byte header, HMAC header tag as the passphrase check | `BackupFormatTest` |
+| KDF / salt / chunk size | PBKDF2-HMAC-SHA256 600 000 iterations, 32-byte salt, 8-byte nonce prefix, 1 MiB chunks | `BackupFormatTest`, `BackupArchiveTest` |
+| Manifest | strict hand-written JSON via the shared `domain/Json.kt` | `BackupFormatTest` |
+| Portable field envelope | `benc:v1:<nonce>:<ct>` with AAD `benc:v1\|table\|column`; export aborts on `field_key_lost` | `BackupArchiveTest`, `BackupContractTest` |
+| JSON codec | one shared `domain/Json.kt` (no duplicate MiniJson) | `BackupFormatTest` |
+| QR API | one object with `QrMatrix.encode`/`encodeText`; `QrPayload` carries `pairspace://pair/1?c&e&f` | `QrMatrixTest`, `QrPayloadTest` |
+| Relay | one Node 20 stdlib file `relay/server.mjs`; limits in `relay/contract/v1.json` read by both suites; policy mirror lives only in the JVM test source set | `relay/test/*.test.mjs`, `RelayWireTest` |
+| Manifest pins | +1 activity (`BackupActivity`) and +2 screens in the H note; final tree: 49 activities, 6 receivers, 1 provider, 10 permissions, 34 tables/keys, version 6 | `ManifestContractTest`, `ExportDeleteContractTest` |

@@ -10,6 +10,7 @@ import com.pairspace.app.R
 import com.pairspace.app.features.albums.SharedAlbumsActivity
 import com.pairspace.app.features.capsules.TimeCapsuleActivity
 import com.pairspace.app.features.coworking.CoWorkingActivity
+import com.pairspace.app.features.doodle.DoodleActivity
 import com.pairspace.app.features.gifts.GiftVaultActivity
 import com.pairspace.app.features.pairing.PairingActivity
 import com.pairspace.app.features.pairing.PeersActivity
@@ -21,6 +22,7 @@ import com.pairspace.app.features.security.ScreenCaptureGuard
 import com.pairspace.app.features.settings.SettingsActivity
 import com.pairspace.app.features.song.SongOfTheDayActivity
 import com.pairspace.app.features.watchparty.WatchPartyActivity
+import com.pairspace.app.features.wrapped.WrappedActivity
 import com.pairspace.app.ui.BaseActivity
 import com.pairspace.app.ui.Colorful
 import com.pairspace.app.ui.Ui
@@ -197,6 +199,12 @@ class RoadmapHubActivity : BaseActivity() {
             "🐣",
             TILE_PET,
         ) { startActivity(Intent(this, VirtualPetActivity::class.java)) },
+        Tile(
+            getString(R.string.doodle_title),
+            getString(R.string.doodle_subtitle),
+            "✏",
+            TILE_DOODLE,
+        ) { startActivity(Intent(this, DoodleActivity::class.java)) },
     )
 
     private fun connectionTiles(): List<Tile> = listOf(
@@ -233,6 +241,12 @@ class RoadmapHubActivity : BaseActivity() {
             "💌",
             TILE_POSTCARDS,
         ) { startActivity(Intent(this, PostcardsActivity::class.java)) },
+        Tile(
+            getString(R.string.wrapped_title),
+            getString(R.string.wrapped_subtitle),
+            "🎞",
+            TILE_WRAPPED,
+        ) { startActivity(Intent(this, WrappedActivity::class.java)) },
     )
 
     private companion object {
@@ -252,5 +266,7 @@ class RoadmapHubActivity : BaseActivity() {
         const val TILE_PEERS = "peers"
         const val TILE_ALBUMS = "albums"
         const val TILE_POSTCARDS = "postcards"
+        const val TILE_DOODLE = "doodle"
+        const val TILE_WRAPPED = "wrapped"
     }
 }

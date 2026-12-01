@@ -3,6 +3,55 @@
 All notable changes to PairSpace are recorded here. The project is early and actively developed;
 version numbers follow `MAJOR.MINOR.PATCH`.
 
+## [1.1.0] — encrypted backup, LAN discovery/QR, zero-knowledge relay, live doodle widget and Couple Wrapped
+
+### Features
+
+- **Encrypted `.pairspace` backup and restore.** Settings → *Encrypted backup* writes a
+  passphrase-protected archive (`PSBK1`, PBKDF2-HMAC-SHA256 at 600 000 iterations, AES-256-GCM in
+  per-chunk frames closed by a final integrity tag) straight into a SAF document, or shares the
+  ciphertext through the system share sheet. Restore stages, verifies every hash and table, then
+  swaps the live tree by same-filesystem `rename` with a durable rollback marker; field-encrypted
+  values are carried in a portable `benc:v1` envelope and re-encrypted under the target device's
+  Keystore. Wrong passphrase, tampering and truncation fail cleanly with copy, never a partial
+  restore. Welcome gains *Restore from backup*.
+- **LAN discovery and a pure-Kotlin QR pairing code.** Pair devices now lists the phones on the same
+  Wi-Fi through `_pairspace._tcp.` mDNS (advertise + discover + serialised resolve queue) and shows a
+  scannable QR (`pairspace://pair/1?c=…&e=…&f=…`) rendered by our own byte-mode/ECC-M encoder
+  (versions 1–10, Reed–Solomon, all eight masks, penalty scoring). The eight-character manual code,
+  the six-digit safety code and the subnet warning are unchanged.
+- **Zero-knowledge relay (operator-hosted, optional).** `relay/` is a single-file Node 20 server
+  (standard library only) with `/v1/sync/push|pull|ack|health`, opaque boxes sealed under the paired
+  keys, per-recipient and global caps, TTL, lease-and-ack delivery, rate limits and no payload logs,
+  plus a Dockerfile, a deploy README (Cloudflare Tunnel and nginx) and node/JVM contract tests. The
+  app's relay client is default-off and only speaks HTTPS (loopback excepted by the shipped config).
+- **Doodle canvas and the live canvas widget.** Draw with eight brush colours, three widths, an
+  undoable clear and a 1:1 photo (SAF + the existing cropper); saves as a ≤1024 px PNG/WebP under
+  512 KiB into `filesDir/doodles` with preferences-only metadata. The third home-screen widget shows
+  the latest canvas and opens the editor ("tap to reply"); **with the app lock on it renders a
+  neutral placeholder and never decodes the bitmap**. A `canvas.post` metadata event and 16 KiB
+  chunk codec are ready for the Phase-3 sync channel.
+- **Couple Wrapped.** A month/year story in five Canvas-rendered cards (days together, check-ins,
+  places and distance, moments and moods, shared costs and chores) with leap-year-aware periods, a
+  year-to-date mode, currency-correct money formatting, a sparse-history note and a shareable
+  1080 × 1920 PNG through a hand-written read-only content provider (no AndroidX).
+- The JSON export gains a top-level `doodles` key (metadata and paths only, never bytes).
+
+### Privacy and security
+
+- Still **10 permissions**, one exported launcher, no service; the three new screens are private and
+  guarded, and the one new provider is `exported="false"` with a single read grant per share.
+- No new table, no schema bump (still version 6, 34 tables) and no new Keystore alias; delete-all now
+  also removes `filesDir/backup`, `cacheDir/backup`, `filesDir/doodles` and the canvas preferences.
+- The relay never holds a key and never logs a payload; every document states the accepted metadata
+  leakage (fingerprint pairs, sizes, timing).
+
+### Build
+
+- `clean assembleDebug testDebugUnitTest assembleRelease lintDebug` passes offline; the JVM suite
+  totals are recorded in `PROJECT_INDEX.md` §4 from the measured run. `relay/` is outside `src/`, so
+  Gradle and the dependency set are untouched.
+
 ## [1.0.1-beta] — roadmap completion, LAN pairing phase 2 and lock-screen privacy
 
 ### Features

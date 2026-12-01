@@ -34,11 +34,12 @@ privacy-preserving. This file is short on purpose; the detail lives in
      reference pattern for a preferences-only store: exported as the top-level `beta` object and
      wiped with `BetaStore.clearAll()`.
 5. **Quality gates.** `clean assembleDebug testDebugUnitTest assembleRelease lintDebug` must pass;
-   `src/build.ps1` runs the same sequence. The JVM suite is **723 tests in 54
+   `src/build.ps1` runs the same sequence. The JVM suite is **816 tests in 65
    classes, 0 failures**: add a JVM test for every new pure rule or contract, and update
-   `ManifestContractTest` (exact permissions/activities/receivers) and `ExportDeleteContractTest`
-   (exact tables/export/wipe) whenever the manifest, schema or export changes. Never weaken an
-   exact pin to a `>=` range.
+   `ManifestContractTest` (exact permissions/activities/receivers), `ExportDeleteContractTest`
+   (exact tables/export/wipe) and the widget/QR/relay contract classes whenever the manifest,
+   schema, export, wire contract or provider set changes. Never weaken an exact pin to a `>=`
+   range.
 6. **UI rules.** Use the shared `Ui`/`Palette`/`Colorful` tokens — no hardcoded colours; light and
    dark must both be correct. Touch targets ≥48 dp, no database or bitmap work on the main thread,
    save and restore screen state, singular/plural copy correct, and no epoch-0 dates (`0` must

@@ -73,10 +73,10 @@ class RoadmapNavContractTest {
     fun `the hub has four groups and twelve tiles`() {
         val hub = hubSource()
         assertEquals("exactly four group headers", 4, Regex("""addGroup\(page,""").findAll(hub).count())
-        assertEquals("exactly twelve tiles", 12, Regex("""(?m)^ {8}Tile\(""").findAll(hub).count())
+        assertEquals("exactly fourteen tiles", 14, Regex("""(?m)^ {8}Tile\(""").findAll(hub).count())
         // A destination appears once: no group may repeat another group's target class.
         val targets = tileTargets(hub)
-        assertEquals("one Intent per tile", 12, targets.size)
+        assertEquals("one Intent per tile", 14, targets.size)
         assertEquals("no tile opens the same screen twice", targets.size, targets.toSet().size)
         assertEquals("the hub never links to itself", false, targets.contains("RoadmapHubActivity"))
         assertTrue("the hub keeps a back affordance", hub.contains("ui.topBar(getString(R.string.hub_title)) { finish() }"))
@@ -185,10 +185,11 @@ class RoadmapNavContractTest {
                     ".features.hub.", ".features.recipes.", ".features.gifts.", ".features.watchparty.",
                     ".features.coworking.", ".features.pet.", ".features.repair.", ".features.albums.",
                     ".features.capsules.", ".features.song.", ".features.postcards.", ".features.pairing.",
+                    ".features.doodle.", ".features.wrapped.",
                 ).any { prefix -> name.startsWith(prefix) }
             }
         }
-        assertEquals("thirteen roadmap activities", 13, roadmap.size)
+        assertEquals("fifteen roadmap activities", 15, roadmap.size)
         for (activity in roadmap) {
             val name = android(activity, "name").orEmpty()
             assertEquals("$name must not be exported", "false", android(activity, "exported"))
@@ -199,11 +200,11 @@ class RoadmapNavContractTest {
     @Test
     fun `the permission and activity counts agree with the manifest contract`() {
         val doc = manifestDocument()
-        assertEquals("46 activities", 46, doc.getElementsByTagName("activity").length)
+        assertEquals("49 activities", 49, doc.getElementsByTagName("activity").length)
         assertEquals("10 permissions", 10, doc.getElementsByTagName("uses-permission").length)
-        assertEquals("5 receivers", 5, doc.getElementsByTagName("receiver").length)
+        assertEquals("6 receivers", 6, doc.getElementsByTagName("receiver").length)
         assertEquals("0 services", 0, doc.getElementsByTagName("service").length)
-        assertEquals("0 providers", 0, doc.getElementsByTagName("provider").length)
+        assertEquals("1 provider", 1, doc.getElementsByTagName("provider").length)
         assertEquals(
             "voice postcards request the microphone at the record action",
             true,

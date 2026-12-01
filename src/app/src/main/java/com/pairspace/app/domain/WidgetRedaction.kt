@@ -39,9 +39,15 @@ object WidgetRedaction {
      * only on the FULL variant with the lock off. Locked and compact surfaces are neutral.
      */
     fun showsUserText(locked: Boolean, compact: Boolean): Boolean = !locked && !compact
-
     /** The avatar bitmap is only generated for the FULL variant with the lock off. */
     fun showsAvatar(locked: Boolean, compact: Boolean): Boolean = !locked && !compact
+
+    /**
+     * A canvas bitmap is *pixels of user content*: it is never decoded or attached while the app
+     * lock is on, regardless of widget size (H §2.5). This is deliberately stricter than
+     * [showsUserText] because the placeholder layout has no `ImageView` at all.
+     */
+    fun showsCanvasBitmap(locked: Boolean): Boolean = !locked
 
     /** Compact variants never render user-authored text, locked or not. */
     fun compactIsTextOnly(): Boolean = true

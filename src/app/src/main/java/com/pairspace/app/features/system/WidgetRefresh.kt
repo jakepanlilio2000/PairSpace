@@ -18,15 +18,22 @@ object WidgetRefresh {
 
     private const val COUPLE_WIDGET = "com.pairspace.app.features.widget.CoupleWidgetProvider"
 
-    /** Refreshes both providers; a failure in one never blocks the other. */
+    /** Refreshes every provider; a failure in one never blocks the other. */
     fun requestAll(context: Context) {
         requestDays(context)
         requestCouple(context)
+        requestCanvas(context)
     }
 
     fun requestDays(context: Context) {
         runCatching { DaysTogetherWidgetProvider.requestUpdate(context) }
             .onFailure { Logx.w("Could not refresh the days-together widget", it) }
+    }
+
+    /** The live canvas widget (v1.1). */
+    fun requestCanvas(context: Context) {
+        runCatching { com.pairspace.app.features.widget.LiveCanvasWidgetProvider.requestUpdate(context) }
+            .onFailure { Logx.w("Could not refresh the live canvas widget", it) }
     }
 
     /**

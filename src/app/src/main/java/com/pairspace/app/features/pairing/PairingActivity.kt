@@ -13,7 +13,10 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.pairspace.app.core.Outcome
+import com.pairspace.app.domain.qr.QrMatrix
+import com.pairspace.app.domain.qr.QrPayload
 import com.pairspace.app.features.security.ScreenCaptureGuard
+import com.pairspace.app.pairing.DiscoveryRecord
 import com.pairspace.app.pairing.Invite
 import com.pairspace.app.pairing.LanConfig
 import com.pairspace.app.pairing.LanError
@@ -75,6 +78,11 @@ class PairingActivity : BaseActivity() {
     private var peerField: EditText? = null
     private var validationLabel: TextView? = null
 
+    /** mDNS copies of the phones on this Wi-Fi (convenience only; the code/QR stay authoritative). */
+    private var nearbyPeers: List<DiscoveryRecord.DiscoveredPeer> = emptyList()
+    private var discovery: NsdDiscovery? = null
+    private var qrView: QrView? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         initialisePalette()
@@ -101,6 +109,7 @@ class PairingActivity : BaseActivity() {
         if (step == Step.CONNECTING || step == Step.COMPARE) {
             if (hosting) beginHosting() else joinSavedPeer()
         }
+        if (hosting) startDiscovery()
     }
 
     override fun onResume() {
@@ -111,6 +120,7 @@ class PairingActivity : BaseActivity() {
 
     override fun onStop() {
         closeTransport()
+        stopDiscovery()
         if (step == Step.CONNECTING || step == Step.COMPARE) {
             step = if (hosting) Step.INVITE else Step.ENTER_CODE
             sasDigits = ""
@@ -120,6 +130,7 @@ class PairingActivity : BaseActivity() {
 
     override fun onDestroy() {
         closeTransport()
+        stopDiscovery()
         super.onDestroy()
     }
 
@@ -371,17 +382,23 @@ class PairingActivity : BaseActivity() {
                 palette.inkSoft,
             ),
         )
-        content.addView(ui.space(12))
-        content.addView(
-            ui.submitButton("Copy code") { release ->
-                copyCode()
-                release()
-            },
-        )
+        content.addView(ui.space(6))
+        renderQr()
+        content.addView(ui.space(8))
         content.addView(ui.secondaryButton("Enter a code instead") {
             step = Step.ENTER_CODE
             render()
         })
+        content.addView(ui.space(10))
+        renderNearby()
+        content.addView(ui.space(6))
+        content.addView(
+            ui.text(
+                "Not seeing the other phone? Enter its eight-character code instead.",
+                12f,
+                palette.inkFaint,
+            ),
+        )
         content.addView(ui.space(16))
         content.addView(
             Colorful.run { ui.tintedCard(palette.accent2, 14) }.apply {
@@ -397,6 +414,109 @@ class PairingActivity : BaseActivity() {
                 )
             },
         )
+    }
+
+    /** QR payload: the endpoint, the long-fingerprint hint and the invite code together (G §3.1). */
+    private fun renderQr() {
+        val payload = buildInvitePayload() ?: return
+        val matrix = QrMatrix.encode(payload) ?: return
+        val card = ui.card(14)
+        card.addView(ui.label(getString(com.pairspace.app.R.string.pair_qr_title)))
+        card.addView(ui.space(8))
+        val view = QrView(this).apply {
+            setPalette(palette.ink, palette.surface)
+            setMatrix(matrix)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.dp(240))
+            contentDescription = "Pairing QR code, scan it with the other phone"
+        }
+        qrView = view
+        card.addView(view)
+        card.addView(ui.space(6))
+        card.addView(ui.text(getString(com.pairspace.app.R.string.pair_qr_hint), 12f, palette.inkSoft))
+        card.addView(ui.space(6))
+        card.addView(ui.submitButton("Copy code") { release ->
+            copyCode()
+            release()
+        })
+        content.addView(card)
+    }
+
+    /** "Phones on this Wi-Fi": discovery only prefills the invite; the SAS is still the proof. */
+    private fun renderNearby() {
+        content.addView(ui.sectionLabel(getString(com.pairspace.app.R.string.pair_nearby_title)))
+        if (nearbyPeers.isEmpty()) {
+            content.addView(ui.text(getString(com.pairspace.app.R.string.pair_nearby_empty), 12f, palette.inkFaint))
+            return
+        }
+        val card = ui.card(4)
+        for (peer in nearbyPeers) {
+            card.addView(ui.row(peer.label, peerCopy(peer)) {
+                val host = peer.host ?: return@row
+                if (host.isNotBlank() && peer.port in 1..65535) {
+                    join(Invite(host, peer.port))
+                } else {
+                    ui.toast(getString(com.pairspace.app.R.string.pair_nearby_unresolved))
+                }
+            })
+            card.addView(ui.divider())
+        }
+        content.addView(card)
+    }
+
+    private fun peerCopy(peer: DiscoveryRecord.DiscoveredPeer): String = when (peer.status) {
+        DiscoveryRecord.PeerStatus.READY -> "Tap to connect · ${peer.host}:${peer.port}"
+        DiscoveryRecord.PeerStatus.RESOLVING -> getString(com.pairspace.app.R.string.pair_nearby_resolving)
+        DiscoveryRecord.PeerStatus.UNRESOLVED -> getString(com.pairspace.app.R.string.pair_nearby_unresolved)
+        DiscoveryRecord.PeerStatus.UNSUPPORTED -> getString(com.pairspace.app.R.string.pair_nearby_unsupported)
+        DiscoveryRecord.PeerStatus.UNREACHABLE -> getString(com.pairspace.app.R.string.pair_nearby_manual_hint)
+        DiscoveryRecord.PeerStatus.KEY_CHANGED -> getString(com.pairspace.app.R.string.pair_nearby_key_changed)
+        DiscoveryRecord.PeerStatus.SELF -> getString(com.pairspace.app.R.string.pair_nearby_self)
+    }
+
+    private fun buildInvitePayload(): String? {
+        if (inviteCode.isBlank() || localIpv4 == null) return null
+        val prefix = fingerprintPrefix()
+        val encoded = QrPayload.encode(
+            QrPayload.QrInvite(
+                code = inviteCode,
+                host = localIpv4 ?: return null,
+                port = PairingCode.DEFAULT_PORT,
+                fingerprintPrefix = prefix,
+            ),
+        )
+        return (encoded as? Outcome.Ok)?.value
+    }
+
+    private fun fingerprintPrefix(): String {
+        val encoded = PairingEnvironmentRegistry.get().deviceId().toByteArray(Charsets.UTF_8)
+        val long = PairingCrypto.fingerprintLongOf(encoded) ?: PairingCrypto.randomBytes(8)
+        return long.joinToString("") { "%02x".format(it) }.take(8)
+    }
+
+    private fun startDiscovery() {
+        if (discovery != null) return
+        val active = NsdDiscovery(this, object : NsdDiscovery.Listener {
+            override fun onPeers(peers: List<DiscoveryRecord.DiscoveredPeer>) {
+                nearbyPeers = peers
+                if (!isGone() && step == Step.INVITE) render()
+            }
+
+            override fun onDiscoveryState(state: DiscoveryRecord.DiscoveryState) {
+                // Discovery is advisory; the state is only shown through the near-by copy.
+            }
+        })
+        discovery = active
+        active.start(
+            port = PairingCode.DEFAULT_PORT,
+            ownFingerprintPrefix = fingerprintPrefix(),
+            inviteCode = inviteCode.ifBlank { null },
+            label = "PairSpace",
+        )
+    }
+
+    private fun stopDiscovery() {
+        discovery?.stop()
+        discovery = null
     }
 
     private fun renderEnterCode() {

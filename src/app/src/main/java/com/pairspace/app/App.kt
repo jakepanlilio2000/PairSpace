@@ -9,11 +9,16 @@ import com.pairspace.app.data.AppDb
 import com.pairspace.app.data.Repositories
 import com.pairspace.app.data.SettingsStore
 import com.pairspace.app.features.beta.BetaStore
+import com.pairspace.app.features.backup.BackupController
+import com.pairspace.app.features.backup.BackupDocuments
+import com.pairspace.app.features.doodle.DoodleStore
+import com.pairspace.app.features.system.RestoreGuard
 import com.pairspace.app.features.notify.CheckInReminders
 import com.pairspace.app.features.notify.CycleReminders
 import com.pairspace.app.features.security.AppLock
 import com.pairspace.app.features.system.WidgetRefresh
 import com.pairspace.app.providers.ProviderRegistry
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ExecutorService
@@ -36,15 +41,23 @@ class App : Application() {
     /** Private JSON store behind the beta modules (money, chores, lists, decks, love, games). */
     lateinit var beta: BetaStore
         private set
+    /** Preferences-only canvas metadata store (`filesDir/doodles` holds the bytes). */
+    lateinit var canvas: DoodleStore
+        private set
     lateinit var io: ExecutorService
         private set
 
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // G §5.2: an interrupted restore swap is completed or undone before the database opens.
+        runCatching { RestoreGuard.recover(this) }
+            .onFailure { Logx.w("Could not recover an interrupted restore", it) }
+        runCatching { BackupDocuments.sweep(this) }
         db = AppDb(this)
         settings = SettingsStore(this)
         beta = BetaStore(this)
+        canvas = DoodleStore(this)
         io = Executors.newFixedThreadPool(3)
         repos = Repositories(db, settings, SystemClock)
         providers = ProviderRegistry(settings, repos, SystemClock, File(filesDir, "store"), this)
@@ -76,6 +89,21 @@ class App : Application() {
     fun betaExportJson(): JSONObject =
         runCatching { beta.exportAll() }.getOrElse { JSONObject() }
 
+    /** The canvas metadata array attached to the JSON export as the top-level `doodles` key. */
+    fun canvasExportArray(): JSONArray =
+        runCatching { canvas.exportArray() }.getOrElse { JSONArray() }
+
+    /**
+     * Re-opens the database after a restore swapped the file: the old [AppDb] held a connection
+     * to the previous inode, so the repository graph is rebuilt around a fresh helper.
+     */
+    fun reopenDatabase() {
+        runCatching { db.close() }
+        db = AppDb(this)
+        repos = Repositories(db, settings, SystemClock)
+        repos.storage = providers.storage
+    }
+
     /**
      * SEC-01: the complete "delete all local data" path.
      *
@@ -96,6 +124,11 @@ class App : Application() {
      * because a partial wipe is worse than a complete one.
      */
     fun wipeAllData() {
+        // v1.1: stop an in-flight backup/restore before its files disappear under it.
+        runCatching { BackupController.cancel(this) }
+            .onFailure { Logx.w("Wipe: could not stop the backup", it) }
+        runCatching { RestoreGuard.cancelInProgress(this) }
+            .onFailure { Logx.w("Wipe: could not clear the restore marker", it) }
         runCatching {
             (getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager).cancelAll()
         }
@@ -107,6 +140,10 @@ class App : Application() {
         runCatching { beta.clearAll() }
             .onFailure { Logx.w("Wipe: could not clear the beta module preferences", it) }
 
+        // v1.1: the canvas metadata store and its media directory.
+        runCatching { canvas.clearAll() }
+            .onFailure { Logx.w("Wipe: could not clear the canvas preferences", it) }
+
         runCatching {
             File(filesDir, "store").deleteRecursively()
             File(filesDir, "diagnostics.log").delete()
@@ -117,6 +154,10 @@ class App : Application() {
             File(filesDir, "albums").deleteRecursively()
             File(filesDir, "capsules").deleteRecursively()
             File(filesDir, "postcards").deleteRecursively()
+            File(filesDir, "doodles").deleteRecursively()
+            // v1.1: encrypted-backup staging / pre-restore and the export-share scratch.
+            File(filesDir, "backup").deleteRecursively()
+            File(cacheDir, "backup").deleteRecursively()
         }.onFailure { Logx.w("Wipe: could not delete app-private files", it) }
 
         runCatching { db.deleteDatabaseFiles() }

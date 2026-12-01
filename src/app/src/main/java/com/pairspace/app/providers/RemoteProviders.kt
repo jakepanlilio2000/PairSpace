@@ -36,6 +36,20 @@ object HttpJson {
         token: String,
         body: JSONObject? = null,
         timeoutMs: Int = 10_000,
+    ): Outcome<Response> = requestText(baseUrl, path, method, token, body?.toString(), timeoutMs)
+
+    /**
+     * Prebuilt-body overload (`G §4.9`): the relay/sync request path must not build its body with
+     * `org.json`, because the JVM test runtime cannot use that class. The body string is written
+     * verbatim as UTF-8.
+     */
+    fun requestText(
+        baseUrl: String,
+        path: String,
+        method: String,
+        token: String,
+        bodyText: String?,
+        timeoutMs: Int = 10_000,
     ): Outcome<Response> {
         if (baseUrl.isBlank()) return Outcome.Err("unconfigured", "No server URL is configured.")
         val normalized = baseUrl.trimEnd('/')
@@ -55,10 +69,10 @@ object HttpJson {
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 setRequestProperty("User-Agent", "PairSpace/1.0")
                 if (token.isNotBlank()) setRequestProperty("Authorization", "Bearer $token")
-                if (body != null) doOutput = true
+                if (bodyText != null) doOutput = true
             }
-            if (body != null) {
-                connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            if (bodyText != null) {
+                connection.outputStream.use { it.write(bodyText.toByteArray(Charsets.UTF_8)) }
             }
             val code = connection.responseCode
             if (code in 300..399) {

@@ -723,6 +723,7 @@ schema and test.
 | `album_item` | `albums` / `album_items` (v6) | item id | metadata only, when the adapter lands | albumId, itemId, caption, kind; media bytes and file paths never |
 | `capsule_meta` | `capsules` (v6) | capsule id | metadata only, when the adapter lands | title, unlockDate, openedAt; **never** the letter or the media |
 | `pet_state` | `pet_state` / `pet_events` (v6) | pet id | reserved: table exists, A's wave-6 adapter list does not include pet yet, so it must be added to `SyncAdapters` explicitly | state fields; no event log spam |
+| `canvas.post` | `pairspace_canvas` prefs + `filesDir/doodles` (v1.1) | doodle id, hash-idempotent | metadata event `upsert`; the image bytes travel as transport-only 16 KiB chunks (≤32, 512 KiB cap) | id, kind, senderId, size, mime, sha256, dimensions; never a file path — see `docs/design/H_WIDGET_WRAPPED.md` §3 |
 
 Never synced, ever (enforced by `SyncEntities`, not by convention):
 

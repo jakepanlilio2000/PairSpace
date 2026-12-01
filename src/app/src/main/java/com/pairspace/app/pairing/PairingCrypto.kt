@@ -90,6 +90,9 @@ object PairingCrypto {
     /** Size of the short public-key fingerprint carried in the invite. */
     const val FINGERPRINT_BYTES: Int = 4
 
+    /** Length of the long (discovery/relay) fingerprint prefix. */
+    const val FINGERPRINT_LONG_BYTES: Int = 8
+
     /** Size of an uncompressed P-256 point: one `0x04` marker plus 32-byte X and Y. */
     const val PUBLIC_KEY_RAW_BYTES: Int = 65
 
@@ -358,6 +361,22 @@ object PairingCrypto {
         if (encodedPublicKey == null || encodedPublicKey.isEmpty()) return null
         val digest = MessageDigest.getInstance("SHA-256").digest(encodedPublicKey)
         return digest.copyOf(FINGERPRINT_BYTES)
+    }
+
+    /**
+     * The 8-byte "long" fingerprint used by `_pairspace._tcp.` TXT records and the relay routing
+     * (`docs/design/G_BACKUP_DISCOVERY_RELAY.md` §2.1/§4.2). Same digest, more prefix bytes; the
+     * shipped 4-byte [fingerprint] and the eight-character invite are unchanged.
+     */
+    fun fingerprintLong(publicKey: PublicKey?): ByteArray? {
+        val encoded = encodePublicKey(publicKey) ?: return null
+        return fingerprintLongOf(encoded)
+    }
+
+    fun fingerprintLongOf(encodedPublicKey: ByteArray?): ByteArray? {
+        if (encodedPublicKey == null || encodedPublicKey.isEmpty()) return null
+        val digest = MessageDigest.getInstance("SHA-256").digest(encodedPublicKey)
+        return digest.copyOf(FINGERPRINT_LONG_BYTES)
     }
 
     private fun agree(privateKey: PrivateKey, peerPublicKey: PublicKey): ByteArray? = try {

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Live canvas widget: the unlocked surface (docs/design/H_WIDGET_WRAPPED.md §2.3).
+  RemoteViews-legal views only; the single ImageView is filled with setImageViewBitmap.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_canvas_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="10dp"
+    android:clickable="true"
+    android:background="@color/widget_bg">
+
+    <TextView
+        android:id="@+id/widget_canvas_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="11sp"
+        android:maxLines="1"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/widget_text_soft"
+        android:text="@string/widget_canvas_title" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="4dp">
+
+        <ImageView
+            android:id="@+id/widget_canvas_image"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:contentDescription="@string/widget_canvas" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/widget_canvas_caption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="11sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textColor="@color/widget_text_soft"
+        android:text="@string/widget_canvas_caption" />
+
+    <TextView
+        android:id="@+id/widget_canvas_reply"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:minHeight="48dp"
+        android:gravity="center"
+        android:textSize="12sp"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/widget_primary"
+        android:background="@color/widget_surface"
+        android:text="@string/widget_canvas_reply" />
+</LinearLayout>
