@@ -17,13 +17,17 @@ import javax.xml.parsers.DocumentBuilderFactory
  * eight fixed defects #6 and #7).
  *
  * v3 (commit 60687bc) legitimately grew the component list, so the pins below are the *new*
- * exact sets — never `>=` ranges. Any future addition must be reflected here deliberately:
+ * exact sets — never `>=` ranges. v6 roadmap (commits 759f588..e1ccf91) adds the hub and the
+ * twelve roadmap screens plus the `RECORD_AUDIO` permission for voice postcards, so the pins are
+ * now 46 activities and 10 permissions; every other set is unchanged.
  *
  * - permissions: the five baseline permissions + the four v3 least-privilege additions
  *   (`USE_BIOMETRIC`, `ACTIVITY_RECOGNITION`, `DETECT_SCREEN_CAPTURE`,
- *   `RECEIVE_BOOT_COMPLETED`) = 9.
- * - activities: the original 20 + 7 v3 feature set screens + 6 beta module screens = 33, all
- *   `exported="false"` except the launcher.
+ *   `RECEIVE_BOOT_COMPLETED`) + `RECORD_AUDIO` (voice postcards, requested only when the user
+ *   taps record) = 10.
+ * - activities: the original 20 + 7 v3 feature set screens + 6 beta module screens = 33, plus
+ *   the 13 roadmap screens (`features.hub.RoadmapHubActivity` and twelve destinations) = 46,
+ *   all `exported="false"` except the launcher.
  * - receivers: exactly 5 — two app widgets (`exported="true"`), the check-in reminder, the
  *   cycle/period reminder (gap C1.7) and the boot/time rescheduler (all three `exported="false"`).
  * - services/providers: still 0 (no FileProvider, no Service: widgets use RemoteViews and the
@@ -45,15 +49,19 @@ class ManifestContractTest {
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.DETECT_SCREEN_CAPTURE",
         "android.permission.RECEIVE_BOOT_COMPLETED",
+        // v6 roadmap: voice postcards (requested lazily on the record action, never at launch).
+        "android.permission.RECORD_AUDIO",
     )
 
     /**
      * Forbidden substrings, matched case-insensitively against every declared permission.
      * Covers the ad / billing / usage-stats / background-location classes explicitly.
+     * `RECORD_AUDIO` is intentionally no longer here: voice postcards are a designed feature and
+     * the exact set above still pins it, so an accidental extra microphone-class declaration
+     * (for example through an added media library) would still fail the inventory assertion.
      */
     private val forbiddenPermissionTokens = listOf(
         "CAMERA",
-        "RECORD_AUDIO",
         "PACKAGE_USAGE_STATS",
         "AD_ID",
         "BILLING",
@@ -107,6 +115,20 @@ class ManifestContractTest {
         "features.decks.QuestionDeckActivity",
         "features.lovelang.LoveLanguageActivity",
         "features.games.GameNightActivity",
+        // v6 roadmap UI (docs/design/C_UI_NAV.md §5): one hub + twelve destinations.
+        "features.hub.RoadmapHubActivity",
+        "features.recipes.RecipesActivity",
+        "features.gifts.GiftVaultActivity",
+        "features.watchparty.WatchPartyActivity",
+        "features.coworking.CoWorkingActivity",
+        "features.pet.VirtualPetActivity",
+        "features.repair.RepairJourneyActivity",
+        "features.albums.SharedAlbumsActivity",
+        "features.capsules.TimeCapsuleActivity",
+        "features.song.SongOfTheDayActivity",
+        "features.postcards.PostcardsActivity",
+        "features.pairing.PairingActivity",
+        "features.pairing.PeersActivity",
     )
 
     /** Exact receiver inventory: name -> exported. */
@@ -190,15 +212,15 @@ class ManifestContractTest {
     }
 
     @Test
-    fun `manifest declares exactly the nine intended permissions`() {
+    fun `manifest declares exactly the ten intended permissions`() {
         val nodes = manifest().getElementsByTagName("uses-permission")
         val declared = (0 until nodes.length)
             .map { (nodes.item(it) as Element).android("name") }
             .filterNotNull()
         assertEquals(
-            "v3 pins exactly 9 permissions (5 baseline + USE_BIOMETRIC, ACTIVITY_RECOGNITION, " +
-                "DETECT_SCREEN_CAPTURE, RECEIVE_BOOT_COMPLETED), found $declared",
-            9,
+            "v6 pins exactly 10 permissions (5 baseline + USE_BIOMETRIC, ACTIVITY_RECOGNITION, " +
+                "DETECT_SCREEN_CAPTURE, RECEIVE_BOOT_COMPLETED, RECORD_AUDIO), found $declared",
+            10,
             declared.size,
         )
         assertEquals("declared permissions: $declared", expectedPermissions, declared.toSet())
@@ -256,8 +278,9 @@ class ManifestContractTest {
     fun `only the launcher activity is exported`() {
         val activities = activityElements(manifest())
         assertEquals(
-            "pinned exactly 33 activities (20 baseline + 7 feature set + 6 beta modules)",
-            33,
+            "pinned exactly 46 activities (20 baseline + 7 feature set + 6 beta modules + " +
+                "13 roadmap screens)",
+            46,
             activities.size,
         )
 

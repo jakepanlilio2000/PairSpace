@@ -34,6 +34,7 @@ import com.pairspace.app.domain.WeatherSnapshot
 import com.pairspace.app.features.chat.ChatActivity
 import com.pairspace.app.features.cycle.CycleCareActivity
 import com.pairspace.app.features.cycle.CycleTrackerActivity
+import com.pairspace.app.features.hub.RoadmapHubActivity
 import com.pairspace.app.features.location.LiveTravel
 import com.pairspace.app.features.location.LocationHistoryActivity
 import com.pairspace.app.features.location.LocationServicesActivity
@@ -74,7 +75,8 @@ class MainActivity : BaseActivity() {
 
     /**
      * One-shot deep-link target from a widget tap. The companion constants
-     * ([EXTRA_OPEN]/[OPEN_CHECKIN]) are owned by the location batch; this file only consumes one.
+     * ([EXTRA_OPEN]/[OPEN_CHECKIN]/[OPEN_EXPLORE]) are the widget contract: a tap either focuses
+     * the check-in card or opens the roadmap hub once.
      */
     private var pendingOpen: String? = null
 
@@ -105,7 +107,7 @@ class MainActivity : BaseActivity() {
         // v3/feature set §7-4: the couple widget deep-links into Home ("tap check-in"). The extra name
         // and its value come from the companion constants so the widget can never drift.
         pendingOpen = intent?.getStringExtra(EXTRA_OPEN)
-        if (pendingOpen == OPEN_CHECKIN) {
+        if (pendingOpen == OPEN_CHECKIN || pendingOpen == OPEN_EXPLORE) {
             tab = Tab.HOME
         }
         lastAppLockEnabled = runCatching { settings.appLockEnabled }.getOrDefault(false)
@@ -132,6 +134,9 @@ class MainActivity : BaseActivity() {
         root.addView(tabBar)
         setContentView(root)
         renderTab()
+        // One-shot Explore hop: the couple widget's slot 7 / a future shortcut lands on Home and
+        // opens the hub exactly once. Consuming it after the first render means back returns Home.
+        openPendingExplore()
         requestNotificationPermissionIfNeeded()
     }
 
@@ -203,8 +208,21 @@ class MainActivity : BaseActivity() {
         setIntent(intent)
         val open = intent.getStringExtra(EXTRA_OPEN) ?: return
         pendingOpen = open
-        if (open == OPEN_CHECKIN) tab = Tab.HOME
-        if (::ui.isInitialized && !isGone()) renderTab()
+        if (open == OPEN_CHECKIN || open == OPEN_EXPLORE) tab = Tab.HOME
+        if (::ui.isInitialized && !isGone()) {
+            renderTab()
+            openPendingExplore()
+        }
+    }
+
+    /**
+     * Consumes [OPEN_EXPLORE] once. The value is cleared before the hub starts, so a rotation or a
+     * later resume on Home cannot open the hub a second time (same contract as [OPEN_CHECKIN]).
+     */
+    private fun openPendingExplore() {
+        if (pendingOpen != OPEN_EXPLORE) return
+        pendingOpen = null
+        startActivity(Intent(this, RoadmapHubActivity::class.java))
     }
 
     // -------------------------------------------------------------- navigation
@@ -417,6 +435,11 @@ class MainActivity : BaseActivity() {
         grid.addView(left)
         grid.addView(right)
         page.addView(grid)
+        // Roadmap hub entry (C §1.2): one full-width row directly under the shortcut grid, so Home
+        // stays a summary instead of becoming a directory of twelve destinations.
+        page.addView(ui.row(getString(R.string.hub_entry_home), getString(R.string.hub_entry_home_subtitle)) {
+            startActivity(Intent(this, RoadmapHubActivity::class.java))
+        })
 
         // v3 journal / timers / love-map entries (F-owned Home links).
         page.addView(Colorful.run { ui.coloredSection(getString(R.string.home_journal), palette.accent2) })
@@ -1385,6 +1408,9 @@ class MainActivity : BaseActivity() {
         page.addView(rel)
 
         // v3 content links (F-owned "You" additions).
+        page.addView(ui.row(getString(R.string.hub_entry_home), getString(R.string.hub_entry_home_subtitle)) {
+            startActivity(Intent(this, RoadmapHubActivity::class.java))
+        })
         page.addView(ui.row(getString(R.string.home_timers), getString(R.string.home_timers_subtitle)) {
             startActivity(TimersActivity.intent(this))
         })
@@ -1436,9 +1462,11 @@ class MainActivity : BaseActivity() {
 
         // ---- widget deep-link contract (read by F's CoupleWidgetProvider; no behaviour here).
         // The extras are pure routing constants: the widget builds `Intent(MainActivity)` with
-        // EXTRA_OPEN = OPEN_CHECKIN so a tap lands on the check-in surface.
+        // EXTRA_OPEN = OPEN_CHECKIN so a tap lands on the check-in surface, or
+        // EXTRA_OPEN = OPEN_EXPLORE for the hub (slot 7). Both are consumed once by this activity.
         const val EXTRA_OPEN = "extra_open"
         const val OPEN_CHECKIN = "open_checkin"
+        const val OPEN_EXPLORE = "open_explore"
     }
 }
 

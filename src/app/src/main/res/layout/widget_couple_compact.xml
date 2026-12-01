@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Compact / keyguard variant of the couple-status widget (docs/design/C_UI_NAV.md §3.2).
+
+  Two text rows, no avatar, no user-authored text. RemoteViews-legal views only, no theme
+  attributes, no `android:onClick`; the provider resolves every label and the palette at update
+  time and shows neutral labels while the app lock is on.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_compact_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="8dp"
+    android:clickable="true"
+    android:background="@color/widget_bg">
+
+    <TextView
+        android:id="@+id/widget_compact_primary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="22sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-light"
+        android:textColor="@color/widget_primary"
+        android:text="@string/widget_days_none" />
+
+    <TextView
+        android:id="@+id/widget_compact_secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="11sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textColor="@color/widget_text_soft"
+        android:text="@string/home_days_together" />
+</LinearLayout>

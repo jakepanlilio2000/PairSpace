@@ -12,6 +12,8 @@ import android.widget.RemoteViews
 import com.pairspace.app.App
 import com.pairspace.app.R
 import com.pairspace.app.domain.Days
+import com.pairspace.app.domain.WidgetLayoutVariant
+import com.pairspace.app.domain.WidgetSizeBucket
 import com.pairspace.app.features.main.MainActivity
 import com.pairspace.app.features.timers.TimersActivity
 import com.pairspace.app.ui.Palette
@@ -25,6 +27,10 @@ import java.time.LocalDate
  * v3 completion (F): real per-instance PendingIntents (two widgets used to share request code 0),
  * `onDeleted` / `onAppWidgetOptionsChanged` callbacks, palette-driven colours (the layout used to
  * be light-only) and a second tap target on the day count that opens the timers screen.
+ *
+ * v6 phase 1 (C §3.1–§3.6): the provider repaints the compact text-only variant for a small host
+ * box (`WidgetSizeBucket`) and shows only a neutral label while the app lock is on. The compact
+ * layout is also the declared `initialKeyguardLayout`, so no branch can paint user data there.
  */
 class DaysTogetherWidgetProvider : AppWidgetProvider() {
 
@@ -41,8 +47,12 @@ class DaysTogetherWidgetProvider : AppWidgetProvider() {
                 try {
                     val palette = runCatching { ThemeManager.palette(app) }.getOrDefault(Palettes.light)
                     targets.forEach { id ->
-                        runCatching { manager.updateAppWidget(id, buildViews(app, context, id, palette)) }
-                            .onFailure { Log.e(TAG, "widget update failed for $id", it) }
+                        runCatching {
+                            manager.updateAppWidget(
+                                id,
+                                buildViews(app, context, id, palette, variantFor(manager, id)),
+                            )
+                        }.onFailure { Log.e(TAG, "widget update failed for $id", it) }
                     }
                 } catch (t: Throwable) {
                     Log.w(TAG, "widget update failed", t)
@@ -61,7 +71,7 @@ class DaysTogetherWidgetProvider : AppWidgetProvider() {
         requestUpdate(context)
     }
 
-    /** Resize: repaint the widget whose options changed (the layout is a single centred block). */
+    /** Resize: repaint the widget whose options changed, with the right size bucket. */
     override fun onAppWidgetOptionsChanged(
         context: Context,
         manager: AppWidgetManager,
@@ -75,7 +85,10 @@ class DaysTogetherWidgetProvider : AppWidgetProvider() {
                 try {
                     if (appWidgetId !in managedIds(context, manager)) return@execute
                     val palette = runCatching { ThemeManager.palette(app) }.getOrDefault(Palettes.light)
-                    manager.updateAppWidget(appWidgetId, buildViews(app, context, appWidgetId, palette))
+                    manager.updateAppWidget(
+                        appWidgetId,
+                        buildViews(app, context, appWidgetId, palette, variantFor(manager, appWidgetId)),
+                    )
                 } catch (t: Throwable) {
                     Log.w(TAG, "widget resize failed", t)
                 } finally {
@@ -97,28 +110,43 @@ class DaysTogetherWidgetProvider : AppWidgetProvider() {
         Log.d(TAG, "widget removed: ${appWidgetIds.joinToString()}")
     }
 
+    /** Small host box → compact, text-only layout; missing options mean FULL (pre-v6 behaviour). */
+    private fun variantFor(manager: AppWidgetManager, appWidgetId: Int): WidgetLayoutVariant {
+        val options = runCatching { manager.getAppWidgetOptions(appWidgetId) }.getOrNull()
+        val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
+        val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0
+        return WidgetSizeBucket.variantFor(width, height)
+    }
+
     private fun buildViews(
         app: App,
         context: Context,
         id: Int,
         palette: Palette,
+        variant: WidgetLayoutVariant,
     ): RemoteViews {
         val couple = runCatching { app.repos.currentCouple() }.getOrNull()
         val days = couple?.anniversary?.let { Days.together(it, LocalDate.now()) }
         // H-4: the widget is visible on the lock screen and recents; while the app lock is on
         // it must not leak the relationship day count, so it shows a generic label instead.
         val locked = runCatching { app.settings.appLockEnabled }.getOrDefault(false)
+        val dayLabel = when {
+            locked -> context.getString(R.string.widget_private)
+            days == null -> context.getString(R.string.widget_none)
+            // I-M2: day 1 is "1 day", not "1 days".
+            days == 1L -> context.getString(R.string.widget_days_format_one, days)
+            else -> context.getString(R.string.widget_days_format, days)
+        }
+        if (variant == WidgetLayoutVariant.COMPACT) {
+            return RemoteViews(context.packageName, R.layout.widget_days_together_compact).apply {
+                setTextViewText(R.id.widget_compact_primary, dayLabel)
+                setInt(R.id.widget_compact_root, "setBackgroundColor", palette.surfaceAlt)
+                setInt(R.id.widget_compact_primary, "setTextColor", palette.primary)
+                setOnClickPendingIntent(R.id.widget_compact_root, openAppIntent(context, id))
+            }
+        }
         return RemoteViews(context.packageName, R.layout.widget_days_together).apply {
-            setTextViewText(
-                R.id.widget_days,
-                when {
-                    locked -> context.getString(R.string.widget_private)
-                    days == null -> context.getString(R.string.widget_none)
-                    // I-M2: day 1 is "1 day", not "1 days".
-                    days == 1L -> context.getString(R.string.widget_days_format_one, days)
-                    else -> context.getString(R.string.widget_days_format, days)
-                }
-            )
+            setTextViewText(R.id.widget_days, dayLabel)
             setTextViewText(R.id.widget_caption, context.getString(R.string.home_days_together))
             // v3: the layout was hard-wired to the light palette. The widget now follows the
             // in-app theme, and [Palettes.light] is the explicit fallback when the theme read
@@ -214,6 +242,3 @@ class DaysTogetherWidgetProvider : AppWidgetProvider() {
         }
     }
 }
-
-
-

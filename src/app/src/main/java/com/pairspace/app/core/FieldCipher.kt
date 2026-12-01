@@ -9,12 +9,17 @@ package com.pairspace.app.core
  * prefix; legacy plaintext rows read back unchanged and are re-encrypted on their next write.
  *
  * Encrypted columns: `messages.text`, `memories.title/note/place`, `stories.text`,
- * `inbox.title/body`, `checkins.value`.
+ * `inbox.title/body`, `checkins.value`, and (v6 phase 1) `recipes.title/note/ingredients/steps`,
+ * `meal_plans.label`, `gifts.title/note/url/price_label/occasion`, `watch_parties.title/media_ref`,
+ * `watch_events.payload`, `focus_sessions.note`, `pet_state.name`, `pet_events.note`,
+ * `journey_steps.answer_self/answer_partner`, `affirmations.text`, `albums.title`,
+ * `album_items.caption`, `capsules.title/letter`, `songs.title/artist/note/media_ref`,
+ * `postcards.caption`.
  *
  * Deliberately NOT encrypted (documented limitation): identifiers, timestamps, coordinates
- * (`locations.lat/lon`, `places.lat/lon`), enum/flag columns and photo file paths. Those are
- * either needed for `ORDER BY`/`WHERE`/indexes or are not user-authored text; the file itself
- * remains in app-private, credential-encrypted storage.
+ * (`locations.lat/lon`, `places.lat/lon`), enum/flag columns, numbers, ISO dates, waveform strings
+ * and file paths. Those are either needed for `ORDER BY`/`WHERE`/indexes or are not user-authored
+ * text; the file itself remains in app-private, credential-encrypted storage.
  */
 object FieldCipher {
 

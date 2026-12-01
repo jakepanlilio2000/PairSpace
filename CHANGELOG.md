@@ -3,6 +3,73 @@
 All notable changes to PairSpace are recorded here. The project is early and actively developed;
 version numbers follow `MAJOR.MINOR.PATCH`.
 
+## [1.0.1-beta] — roadmap completion, LAN pairing phase 2 and lock-screen privacy
+
+### Features
+
+- **Explore hub.** A private hub with four groups (Home & rituals, Play, Connection, Media) and twelve
+  tiles, reached from Home, the You tab, Settings and the couple widget's Explore action. All twelve
+  destination screens are new, private, `exported="false"` activities.
+- **Recipes and a weekly meal planner.** Saved recipes (ingredients, steps, prep, tags), 21 weekly
+  planner cells, a normalised grocery diff and a one-tap bridge into the shared grocery list.
+- **Gift vault.** Gift ideas with occasion, price, date and state, split into shared and private
+  tabs. Private gifts are encrypted at rest and excluded from partner and sync surfaces.
+- **Watch party.** A local watch-night log with a playback clock, seek, play/pause events, reactions
+  and a finished state. No streaming or media dependency is added.
+- **Co-working room.** Focus blocks with short/long breaks, a daily goal, a streak, a room note and
+  a self-ticking countdown.
+- **Virtual pet and room.** A shared pet with satiety, mood and energy meters, care actions, stages,
+  XP, room themes and capped absence decay.
+- **Conflict-repair journeys.** Four fixed templates, step prompts, a 20-minute cool-down between
+  steps, a complement jar and a local stand-in for the other phone's answer until LAN sync.
+- **Shared albums.** Albums of app-private photos with captions, a 2×N grid, month buckets and an
+  On This Day window (today ± 1 day, 1–10 years back, leap-day aware).
+- **Time capsules.** Sealed letters with a future unlock date, a date-first/instant-second gate and
+  a sealed surface that never reads the letter.
+- **Song of the day.** One song and one line per day, with history and a streak.
+- **Voice and video postcards.** A 1–30 second voice note recorded on-device (microphone permission
+  requested only on record), or a video imported through the system picker, with a generated
+  waveform and caption.
+- **LAN pairing phase 2.** TCP host/join transport with ECDH P-256 + HKDF + AES-256-GCM frames, a
+  6-digit safety code compared by both people, replay protection, an LWW merge, and the private
+  pairing and peers screens.
+- **Lock-screen and widget privacy.** Compact, text-only widget layouts, a declared keyguard
+  category, a pure lock-screen redaction engine (hidden / titles-only / full, fixed labels) and an
+  immediate widget repaint when the app lock is toggled in Settings.
+
+### Fixes
+
+- **Repair journeys could never advance.** EACH steps required a partner answer that no screen could
+  produce; the repository now records a clearly-labelled local stand-in
+  (`answerJourneyPartnerStep`) and the pure `Journeys.isStepAnswered` gate owns the rule.
+- **The pet's hunger meter was inverted.** The stored value is satiety; the label now reads low
+  values as hungry, and the once-per-day mood rule is idempotent (re-rendering no longer drains
+  mood).
+- **Meal-plan ingredients.** A quantity-only token (`"2"`, `"1 1/2"`) is now rejected as an
+  ingredient, matching the documented contract.
+- **Widgets did not repaint on an app-lock change** made in Settings; both the enable and the
+  authenticated disable path now refresh them.
+
+### Hardening
+
+- Thirteen roadmap screens and the hub are declared `exported="false"` with no intent filters; the
+  manifest now pins 46 activities, 10 permissions, 5 receivers, 0 services and 0 providers.
+- `RECORD_AUDIO` is declared for voice postcards only, requested lazily on the record action, and a
+  denial keeps the text and video-picker paths. No camera, storage, contacts or background-location
+  permission is added.
+- All new user-authored text goes through `FieldCipher`; no new screen logs user data; the network
+  security config is unchanged and no runtime dependency was added.
+- The signed release APK is verified with `apksigner` (`CN=PairSpace`, certificate SHA-256
+  `84CFD87A…F4B082`).
+
+### Tests
+
+- 723 JVM unit tests in 54 classes, all passing. New suites: `MealPlanTest`, `GiftVaultTest`,
+  `CapsuleLockTest`, `PetStateTest`, `PomodoroTest`, `JourneysTest`, `AlbumsTest`,
+  `PostcardRulesTest`, `LockScreenTest`, `RoadmapNavContractTest`, plus the integration-owned
+  `RoadmapPlayScreenContractTest`; `ManifestContractTest` pins were updated to 46 activities and
+  10 permissions.
+
 ## [1.0.0] — first release
 
 ### Features
@@ -134,3 +201,12 @@ ad-free, palette-driven, and included in export and delete-all from the first bu
 - Design and threat model: [docs/LAN_PAIRING.md](docs/LAN_PAIRING.md).
 - Phase 2 (TCP transport + loopback integration test) and Phase 3 (pairing UI, peers table,
   export/wipe, revocation) are still to come.
+
+### Added — signed release pipeline
+
+- Release signing is configured through `PAIRSPACE_STORE_FILE`,
+  `PAIRSPACE_STORE_PASSWORD`, `PAIRSPACE_KEY_ALIAS` and `PAIRSPACE_KEY_PASSWORD`;
+  the keystore and its credentials live outside the repository. See
+  [docs/SIGNING.md](docs/SIGNING.md).
+- First signed build: `pairspace-1.0.1-beta-release.apk` (debug-key beta
+  artifacts remain available for testing).

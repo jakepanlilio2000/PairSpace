@@ -4,12 +4,15 @@
 
 PairSpace is a native Android app for two people in a relationship: live presence and distance, a
 pair of home-screen widgets, chat, memories and a memory calendar, daily stories, count-up and
-countdown timers, a Love Map, an optional cycle tracker with a partner care view, and six local
-beta modules (shared expenses, chores, lists, question decks, love languages and game night).
-Everything runs on the phone. There is no account server, no telemetry pipeline and no advertising:
-the app ships with empty provider defaults and only talks to a server you configure yourself.
+countdown timers, a Love Map, an optional cycle tracker with a partner care view, six local beta
+modules (shared expenses, chores, lists, question decks, love languages and game night), and a
+roadmap hub with recipes and a meal planner, a gift vault, watch party, co-working, a virtual pet,
+conflict-repair journeys, shared albums, time capsules, song of the day and voice/video postcards,
+plus serverless LAN pairing. Everything runs on the phone. There is no account server, no telemetry
+pipeline and no advertising: the app ships with empty provider defaults and only talks to a server
+you configure yourself.
 
-Current status: **1.0.1-beta, early and actively developed.** 469 JVM tests across 33 classes, 0 failures.
+Current status: **1.0.1-beta, early and actively developed.** 723 JVM tests across 54 classes, 0 failures.
 
 ## Why PairSpace?
 
@@ -103,6 +106,44 @@ by delete-all.
 Beta status means the set and its local storage may still change; everything is offline, uses the
 same palette and privacy rules as the rest of the app, and is already covered by export/delete.
 
+### Explore hub & roadmap rituals
+
+One private "Explore" hub (reached from Home, Settings and You) keeps twelve roadmap screens one tap
+away. Everything is local-only in this release.
+
+- **Recipes & meal planner.** Save recipes with ingredients, steps and notes, plan breakfast/lunch/
+  dinner for the week, and push a normalised shopping diff ("2 Onions" matches "onions") into the
+  shared grocery list.
+- **Gift vault.** Ideas with occasion, price and date, in a shared tab or a private tab. Private
+  gifts are encrypted at rest and excluded from anything the partner or the pairing layer could see.
+- **Watch party.** A local watch-night log: what you are watching, a playback clock with seek,
+  play/pause events and reactions. No streaming library is bundled.
+- **Co-working room.** Focus blocks with short/long breaks, a daily goal, a streak and a room note.
+- **Our pet.** A shared virtual pet with satiety, mood and energy meters, care actions, stages, XP
+  and a small room; absence decay is capped so a long break never punishes you.
+- **Repair journeys.** Four fixed conflict-repair templates with four steps each, a 20-minute
+  cool-down between steps and a jar of compliments. Copy never quotes the disagreement.
+- **Shared albums.** Albums of app-private photos with captions and an On This Day memory window
+  (today ± 1 day, 1–10 years back, leap-day aware).
+- **Time capsules.** Sealed letters with a future unlock date; the date gate is enforced by the
+  repository and the sealed surface never reads the letter.
+- **Song of the day.** One song, one line, a streak and a history.
+- **Voice and video postcards.** A 1–30 second voice note (microphone permission requested only when
+  you record) or a video picked through the system picker, with a generated waveform.
+- **LAN pairing.** Pair two phones on the same Wi-Fi with an 8-character invite code and a 6-digit
+  safety code you compare; the transport is end-to-end encrypted. Persistent peer storage and
+  content sync are the next milestone.
+
+### Lock screen & widget privacy
+
+- The two existing widgets gain compact, text-only layouts and a declared keyguard category. While
+  the app lock is on they show only neutral labels ("Private — open the app", "Your space") — no
+  nickname, day count, pinned text or avatar.
+- `LockScreen` is the pure redaction engine for any future glance surface: default-hidden cards,
+  titles-only cards, or fully sanitised bodies, with a fixed label per card kind. Android removed
+  the third-party keyguard-widget host in API 21, so this is the engine and the compact widget
+  variants, not a platform-rendered lock-screen widget.
+
 ### Privacy & Security
 
 - Local accounts with PBKDF2-HMAC-SHA256 password hashing (120,000 iterations, random salt,
@@ -120,19 +161,19 @@ same palette and privacy rules as the rest of the app, and is already covered by
 - Per-person avatar colour, invite codes without look-alike characters.
 - Map style and per-style tile templates, including a fully offline grid.
 
-## Roadmap
+## Roadmap status
 
-Explicitly **not shipped** — the following are planned and have no implementation in this release:
+The roadmap surfaces above **are implemented in this release**. Deliberately still open (and not
+presented as shipped):
 
-- Recipes and a meal planner
-- A gift vault
-- Watch party and a co-working room
-- A virtual pet or shared room
-- Conflict-repair journeys
-- Shared albums, time capsules and song of the day
-- Voice and video postcards
-- Remote two-device sync
-- Lock-screen widgets
+- Remote two-device content sync (pairing Phase 4) and the sync/conflict UI.
+- The persistent `peers` table with its export/wipe wiring (pairing Phase 3 persistence, v7 schema);
+  the pairing and peers screens currently work with one in-memory peer session.
+- A platform keyguard widget host: the compact keyguard layouts and redaction engine are ready, but
+  Android has not offered a third-party keyguard host since API 21 (`minSdk` is 29).
+- Real-time watch-party/co-working sharing between the two phones.
+
+The six beta modules remain beta and local-only.
 
 ## Tech stack & architecture
 
@@ -141,7 +182,7 @@ Explicitly **not shipped** — the following are planned and have no implementat
 | Language & UI | Kotlin against framework `android.view` Views. No AndroidX, Compose, Room, Retrofit or Play Services at runtime; one `BaseActivity` applies palette, theme mode and the app-lock window flag. |
 | Platform | `minSdk 29`, `targetSdk 34`, `compileSdk 34`, package `com.pairspace.app`. |
 | Build | Gradle 9.6, AGP 9.5 (built-in Kotlin support), JDK 17, vendored Maven repository, `--offline` only, no network at build time. |
-| Persistence | SQLite through `SQLiteOpenHelper` (`data/Db.kt`, 16 tables, additive and idempotent migrations v2–v5) plus `SharedPreferences` for settings and the beta modules' JSON store (`features/beta/BetaStore.kt`). |
+| Persistence | SQLite through `SQLiteOpenHelper` (`data/Db.kt`, 34 tables, additive and idempotent migrations v2–v6) plus `SharedPreferences` for settings and the beta modules' JSON store (`features/beta/BetaStore.kt`). The roadmap tables are registered in `AppDb.TABLES`, `Repositories.exportData()` (33 top-level JSON keys) and `App.wipeAllData()`. |
 | Wiring | `App` is a small manual service locator (database, settings store, provider registry, 3-thread IO executor). `data/Repositories` is the only write path; screens never touch SQLite directly. |
 | Domain | Pure Kotlin rules in `domain/` — distance, activity classification, presence simulation, cycle math, timers, day arithmetic — with no Android imports, which is what makes them unit-testable. |
 | Providers | Interfaces for auth, backend, weather, map tiles, storage, analytics and notifications, with local, mock and HTTPS implementations selected at runtime. Defaults are local and empty. |
@@ -211,8 +252,8 @@ unless release signing credentials are supplied through the environment.
 
 ## Status & license
 
-Early, actively developed. Version `1.0.1-beta`; the roadmap items above are not implemented, and
-the beta modules remain local-only and may still change.
+Early, actively developed. Version `1.0.1-beta`; the roadmap surfaces are implemented and the open
+items are listed under “Roadmap status”, and the beta modules remain local-only and may still change.
 
 
 ## License
@@ -233,7 +274,14 @@ of their respective owners; the comparison is nominative only.
 
 ## LAN pairing (beta)
 
-Phase 1 of serverless pairing is in `pairing/`: ECDH P-256 + HKDF + AES-GCM frames, an
-8-character invite code, a 6-digit safety code the two people compare, replay protection and
-an LWW sync merge. Transport, pairing UI and peer management are the next milestone; see
+Phases 1–2 of serverless pairing are in `pairing/`: ECDH P-256 + HKDF + AES-256-GCM frames, an
+8-character invite code, a 6-digit safety code the two people compare, replay protection, an LWW
+sync merge, the TCP host/join transport with a loopback end-to-end test, and the private pairing and
+peers screens. Peer persistence (`peers` table) and content sync are the next milestone; see
 [docs/LAN_PAIRING.md](docs/LAN_PAIRING.md).
+
+## Releases and signing
+
+Debug builds need no setup. Release builds are signed from an out-of-repo
+keystore described in [docs/SIGNING.md](docs/SIGNING.md) — never commit a key or
+its passwords.

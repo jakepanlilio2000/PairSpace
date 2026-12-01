@@ -17,7 +17,8 @@ import java.io.File
  * - `App.wipeAllData()` must cancel **both** daily alarms (check-in and cycle), drop the
  *   notification shade and refresh the widgets — a wiped install can never be reminded of data it
  *   no longer has;
- * - the table inventory stays pinned at sixteen and still contains every cycle table;
+ * - the table inventory stays pinned at thirty-four (v6 phase 1) and still contains every cycle
+ *   table;
  * - the boot receiver re-arms both daily reminders (otherwise the first reboot silently disables
  *   the feature).
  *
@@ -176,10 +177,14 @@ class ExportDeleteGapTest {
     }
 
     @Test
-    fun `tables list is pinned at sixteen and keeps both cycle tables`() {
+    fun `tables list is pinned at thirty four and keeps both cycle tables`() {
         val tables = tables()
         assertEquals("TABLES must not contain duplicates: $tables", tables.size, tables.toSet().size)
-        assertEquals("the v3 table inventory must not drift: ${tables.sorted()}", 16, tables.size)
+        assertEquals(
+            "the v6 table inventory must not drift: ${tables.sorted()}",
+            34,
+            tables.size,
+        )
         for (table in cycleTables) {
             assertTrue("cycle table '$table' is missing from AppDb.TABLES (wipe would orphan it)", table in tables)
         }

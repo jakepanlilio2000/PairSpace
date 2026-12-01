@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Recipes and weekly meal planner copy. Owner: features/recipes/RecipesActivity.kt. -->
+<resources>
+
+    <!-- Screen -->
+    <string name="recipes_title">Recipes</string>
+    <string name="recipes_subtitle">Cook together, plan the week ahead.</string>
+    <string name="recipes_local_note">Recipes and the meal plan stay on this device.</string>
+
+    <!-- Sections -->
+    <string name="recipes_section_plan">This week</string>
+    <string name="recipes_section_saved">Saved recipes</string>
+    <string name="recipes_section_shopping">Shopping bridge</string>
+    <string name="recipes_open_lists">Open lists</string>
+
+    <!-- Weekly planner -->
+    <string name="recipes_week_previous">Previous week</string>
+    <string name="recipes_week_next">Next week</string>
+    <string name="recipes_week_range">%1$s – %2$s</string>
+    <string name="recipes_this_week">Back to this week</string>
+    <string name="recipes_action_plan">Plan a meal</string>
+    <string name="recipes_meal_breakfast">Breakfast</string>
+    <string name="recipes_meal_lunch">Lunch</string>
+    <string name="recipes_meal_dinner">Dinner</string>
+    <string name="recipes_meal_short_breakfast">B</string>
+    <string name="recipes_meal_short_lunch">L</string>
+    <string name="recipes_meal_short_dinner">D</string>
+    <string name="recipes_slot_add">Add</string>
+    <string name="recipes_slot_chip">%1$s · %2$s</string>
+    <string name="recipes_slot_desc">%1$s %2$s: %3$s</string>
+    <string name="recipes_plan_hint">Tap a meal slot to pick a recipe or type a meal name.</string>
+    <string name="recipes_slot_title">Plan a meal</string>
+    <string name="recipes_slot_pick">Pick a saved recipe</string>
+    <string name="recipes_slot_free_hint">Or type a meal name</string>
+    <string name="recipes_slot_clear_hint">Save with no recipe and no meal name to clear this slot.</string>
+    <string name="recipes_slot_more">Showing the first %1$d recipes.</string>
+    <string name="recipes_slot_failed">Could not save the meal.</string>
+    <plurals name="recipes_planned_meals">
+        <item quantity="one">%d meal planned</item>
+        <item quantity="other">%d meals planned</item>
+    </plurals>
+
+    <!-- Recipes -->
+    <string name="recipes_empty">No recipes yet. Add the first thing you cook together.</string>
+    <string name="recipes_tag_empty">No saved recipe carries that tag.</string>
+    <string name="recipes_action_add">Add a recipe</string>
+    <string name="recipes_action_edit">Edit</string>
+    <string name="recipes_action_delete">Delete</string>
+    <string name="recipes_show_more">Show more</string>
+    <string name="recipes_editor_new">New recipe</string>
+    <string name="recipes_editor_edit">Edit recipe</string>
+    <string name="recipes_field_title">Name</string>
+    <string name="recipes_title_hint">Friday pasta</string>
+    <string name="recipes_field_prep">Prep minutes</string>
+    <string name="recipes_prep_hint">25 (optional)</string>
+    <string name="recipes_field_tags">Tags</string>
+    <string name="recipes_tags_hint">quick, vegetarian (optional)</string>
+    <string name="recipes_field_ingredients">Ingredients</string>
+    <string name="recipes_ingredients_hint">One ingredient per line</string>
+    <string name="recipes_field_steps">Steps</string>
+    <string name="recipes_steps_hint">One step per line</string>
+    <string name="recipes_field_note">Note</string>
+    <string name="recipes_note_hint">Anything worth remembering next time (optional)</string>
+    <string name="recipes_action_save">Save recipe</string>
+    <string name="recipes_title_required">Give the recipe a name.</string>
+    <string name="recipes_prep_invalid">Prep minutes must be a whole number of minutes.</string>
+    <string name="recipes_save_failed">Could not save the recipe.</string>
+    <string name="recipes_saved">Recipe saved</string>
+    <string name="recipes_tags_prefix">Tags: %1$s</string>
+    <string name="recipes_prep_minutes">Prep %1$d min</string>
+    <string name="recipes_tag_filter_all">All tags</string>
+    <string name="recipes_delete_title">Delete this recipe?</string>
+    <string name="recipes_delete_message">%1$s is removed from this device. Planned meals that used it are cleared.</string>
+    <string name="recipes_delete_action">Delete</string>
+    <plurals name="recipes_ingredient_count">
+        <item quantity="one">%d ingredient</item>
+        <item quantity="other">%d ingredients</item>
+    </plurals>
+    <plurals name="recipes_step_count">
+        <item quantity="one">%d step</item>
+        <item quantity="other">%d steps</item>
+    </plurals>
+
+    <!-- Shopping bridge -->
+    <string name="recipes_shopping_none">Plan a meal and the missing ingredients appear here.</string>
+    <string name="recipes_shopping_covered">Everything planned is already on the grocery list.</string>
+    <string name="recipes_shopping_action">Add missing to grocery</string>
+    <string name="recipes_shopping_error">Could not read the grocery list.</string>
+    <string name="recipes_diff_title">Missing ingredients</string>
+    <string name="recipes_diff_message">These go onto the shared grocery list:</string>
+    <string name="recipes_diff_confirm">Add to grocery</string>
+    <string name="recipes_diff_none">Nothing missing — the grocery list already covers the week.</string>
+    <string name="recipes_diff_more">Showing the first %1$d ingredients.</string>
+    <plurals name="recipes_diff_missing">
+        <item quantity="one">%d ingredient missing from the grocery list</item>
+        <item quantity="other">%d ingredients missing from the grocery list</item>
+    </plurals>
+    <plurals name="recipes_diff_covered">
+        <item quantity="one">%d already on the list</item>
+        <item quantity="other">%d already on the list</item>
+    </plurals>
+    <plurals name="recipes_added_to_grocery">
+        <item quantity="one">%d ingredient added to the grocery list</item>
+        <item quantity="other">%d ingredients added to the grocery list</item>
+    </plurals>
+    <string name="recipes_added_none">Nothing to add — the list already covers the week.</string>
+    <string name="recipes_add_failed">Could not update the grocery list.</string>
+
+</resources>

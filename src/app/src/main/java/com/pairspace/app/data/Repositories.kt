@@ -8,6 +8,12 @@ import com.pairspace.app.core.Ids
 import com.pairspace.app.core.Outcome
 import com.pairspace.app.core.TimeFmt
 import com.pairspace.app.core.Validation
+import com.pairspace.app.domain.Album
+import com.pairspace.app.domain.AlbumItem
+import com.pairspace.app.domain.Albums
+import com.pairspace.app.domain.Capsule
+import com.pairspace.app.domain.CapsuleLock
+import com.pairspace.app.domain.CapsuleMediaKind
 import com.pairspace.app.domain.CheckIn
 import com.pairspace.app.domain.Couple
 import com.pairspace.app.domain.Countdown
@@ -17,26 +23,66 @@ import com.pairspace.app.domain.CycleMeta
 import com.pairspace.app.domain.CyclePhase
 import com.pairspace.app.domain.Days
 import com.pairspace.app.domain.FlowIntensity
+import com.pairspace.app.domain.FocusConfig
+import com.pairspace.app.domain.FocusDay
+import com.pairspace.app.domain.FocusPhase
+import com.pairspace.app.domain.FocusSession
 import com.pairspace.app.domain.Gender
+import com.pairspace.app.domain.Gift
+import com.pairspace.app.domain.GiftState
+import com.pairspace.app.domain.GiftVault
 import com.pairspace.app.domain.InboxItem
 import com.pairspace.app.domain.InboxKind
+import com.pairspace.app.domain.Journey
+import com.pairspace.app.domain.JourneyAnswer
+import com.pairspace.app.domain.JourneyTemplate
+import com.pairspace.app.domain.Journeys
 import com.pairspace.app.domain.LocalPartnerBrain
 import com.pairspace.app.domain.LocationPoint
+import com.pairspace.app.domain.LockCard
+import com.pairspace.app.domain.LockCardKind
+import com.pairspace.app.domain.LockPrefs
+import com.pairspace.app.domain.LockScreen
+import com.pairspace.app.domain.MealPlan
+import com.pairspace.app.domain.MealSlot
 import com.pairspace.app.domain.Memory
 import com.pairspace.app.domain.Message
 import com.pairspace.app.domain.MessageKind
 import com.pairspace.app.domain.MessageState
+import com.pairspace.app.domain.Party
+import com.pairspace.app.domain.PartyEvent
+import com.pairspace.app.domain.PartyEventKind
 import com.pairspace.app.domain.Partner
+import com.pairspace.app.domain.Pet
+import com.pairspace.app.domain.PetEvent
+import com.pairspace.app.domain.PetEventKind
+import com.pairspace.app.domain.PetState
 import com.pairspace.app.domain.PlaceAlert
+import com.pairspace.app.domain.PlanSlot
+import com.pairspace.app.domain.Pomodoro
+import com.pairspace.app.domain.Postcard
+import com.pairspace.app.domain.PostcardKind
+import com.pairspace.app.domain.PostcardRules
+import com.pairspace.app.domain.Recipe
 import com.pairspace.app.domain.RelationshipType
+import com.pairspace.app.domain.ShoppingDiff
+import com.pairspace.app.domain.Song
+import com.pairspace.app.domain.SongOfDay
 import com.pairspace.app.domain.Story
 import com.pairspace.app.domain.User
+import com.pairspace.app.domain.WatchParty
+import com.pairspace.app.features.lists.ListRules
+import com.pairspace.app.features.lists.ListsStore
+import com.pairspace.app.features.lists.SharedItem
+import com.pairspace.app.features.media.MediaFiles
+import com.pairspace.app.features.media.MediaKind
 import com.pairspace.app.providers.StorageProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import kotlin.math.abs
 
 /**
@@ -67,6 +113,25 @@ class Repositories(
     val pins = PinnedStatusDao(db)
     val countdownStore = CountdownDao(db)
     val cycle = CycleDao(db)
+
+    // v6 phase-1 roadmap stores (docs/design/A_SCHEMA_DOMAIN.md §1.5).
+    val recipeStore = RecipeDao(db)
+    val mealPlanStore = MealPlanDao(db)
+    val giftStore = GiftDao(db)
+    val partyStore = WatchPartyDao(db)
+    val focusStore = FocusDao(db)
+    val petStore = PetDao(db)
+    val journeyStore = JourneyDao(db)
+    val albumStore = AlbumDao(db)
+    val capsuleStore = CapsuleDao(db)
+    val songStore = SongDao(db)
+    val postcardStore = PostcardDao(db)
+    val lockScreenStore = LockScreenDao(db)
+
+    /** Local zone used for date/instant conversions; never stored as a decision input. */
+    private val zone: ZoneId get() = ZoneId.systemDefault()
+
+    private fun authorId(): String = currentUser()?.id ?: ""
 
     // ---------------------------------------------------------------- session
 
@@ -677,6 +742,785 @@ class Repositories(
         return Days.together(anniversary, LocalDate.now())
     }
 
+    // ================================================================ phase 1 roadmap
+    // Every write path below is synchronous and must be called on [App.io] from a screen (the
+    // data layer never spawns threads). The repository — not the screen — owns validation via
+    // the pure engine and is the only writer for its tables.
+
+    // -------------------------------------------------------------------- F1 meal planner
+
+    /** The whole week, 21 slots in day/meal order; stored titles resolve the recipe title. */
+    fun weekPlan(weekStart: LocalDate): List<PlanSlot> {
+        val start = MealPlan.weekStart(weekStart)
+        val stored = mealPlanStore.week(start).associateBy { it.dayIndex to it.meal }
+        return MealPlan.emptyWeek(start).map { empty ->
+            val row = stored[empty.dayIndex to empty.meal] ?: return@map empty
+            val title = row.recipeId?.let { recipeStore.byId(it)?.title } ?: row.title
+            row.copy(title = title)
+        }
+    }
+
+    /** Creates or replaces one planner cell; a dangling [recipeId] is rejected. */
+    fun setPlanSlot(
+        weekStart: LocalDate,
+        dayIndex: Int,
+        meal: MealSlot,
+        recipeId: String?,
+        label: String = "",
+    ): Outcome<PlanSlot> {
+        if (dayIndex !in 0 until MealPlan.DAYS_PER_WEEK) {
+            return Outcome.Err("bad_day", "Pick a day between Monday and Sunday.")
+        }
+        if (recipeId != null && recipeStore.byId(recipeId) == null) {
+            return Outcome.Err("no_recipe", "That recipe is no longer on this device.")
+        }
+        val slot = PlanSlot(
+            weekStart = MealPlan.weekStart(weekStart),
+            dayIndex = dayIndex,
+            meal = meal,
+            recipeId = recipeId,
+            title = label.trim().take(MealPlan.TITLE_MAX),
+            createdAt = clock.nowMs(),
+        )
+        mealPlanStore.put(slot, slot.createdAt)
+        return Outcome.Ok(slot)
+    }
+
+    fun clearPlanSlot(weekStart: LocalDate, dayIndex: Int, meal: MealSlot) {
+        mealPlanStore.delete(MealPlan.weekStart(weekStart), dayIndex, meal)
+    }
+
+    fun recipe(id: String): Recipe? = recipeStore.byId(id)
+
+    fun recipes(limit: Int = 500): List<Recipe> = recipeStore.list(limit)
+
+    /** Normalises and saves a recipe; a blank title is rejected. */
+    fun saveRecipe(recipe: Recipe): Outcome<Recipe> {
+        if (recipe.title.isBlank()) return Outcome.Err("empty_title", "Give the recipe a name.")
+        val normalized = MealPlan.normalizeRecipe(recipe).copy(
+            authorId = recipe.authorId.ifBlank { authorId() },
+            createdAt = recipe.createdAt.takeIf { it > 0L } ?: clock.nowMs(),
+        )
+        recipeStore.save(normalized)
+        return Outcome.Ok(normalized)
+    }
+
+    /** Deletes a recipe and clears its planner references (the free-text labels stay). */
+    fun deleteRecipe(id: String) {
+        recipeStore.delete(id)
+        mealPlanStore.clearRecipe(id)
+    }
+
+    /** Required vs. already-on-the-grocery-list ingredients for a planner week. */
+    fun groceryDiff(weekStart: LocalDate): Outcome<ShoppingDiff> = runCatching {
+        val week = weekPlan(weekStart)
+        val recipeIds = week.mapNotNull { it.recipeId }.distinct()
+        val recipes = recipeIds.mapNotNull { id -> recipeStore.byId(id)?.let { id to it } }.toMap()
+        val grocery = ListsStore(App.instance).items(ListsStore.LIST_GROCERY).map { it.title }
+        MealPlan.diffForWeek(week, recipes, grocery)
+    }.fold(
+        onSuccess = { Outcome.Ok(it) },
+        onFailure = {
+            com.pairspace.app.core.Logx.w("Could not diff the week against the grocery list", it)
+            Outcome.Err("diff_failed", "Could not read the grocery list.")
+        },
+    )
+
+    /**
+     * The only cross-module write: appends the missing ingredients to the **existing**
+     * `pairspace_beta` grocery list (never a second store) and returns what was added.
+     */
+    fun addMissingToGrocery(weekStart: LocalDate): Outcome<List<String>> {
+        val diff = when (val result = groceryDiff(weekStart)) {
+            is Outcome.Ok -> result.value
+            is Outcome.Err -> return result
+        }
+        if (diff.missing.isEmpty()) return Outcome.Ok(emptyList())
+        return runCatching {
+            val store = ListsStore(App.instance)
+            val current = store.items(ListsStore.LIST_GROCERY).toMutableList()
+            val existing = current.mapNotNull { ListRules.normalizeTitle(it.title) }
+                .map { it.lowercase() }
+                .toSet()
+            val now = clock.nowMs()
+            val added = diff.missing.filter { it !in existing }.map { title ->
+                SharedItem(id = Ids.newId(), title = title, checked = false, createdAt = now)
+            }
+            store.saveItems(ListsStore.LIST_GROCERY, current + added)
+            added.map { it.title }
+        }.fold(
+            onSuccess = { Outcome.Ok(it) },
+            onFailure = {
+                com.pairspace.app.core.Logx.w("Could not add the missing groceries", it)
+                Outcome.Err("grocery_failed", "Could not update the grocery list.")
+            },
+        )
+    }
+
+    // ----------------------------------------------------------------------- F2 gift vault
+
+    /** Every gift (including PRIVATE ones) — the vault screen. */
+    fun giftVault(includePrivate: Boolean = true): List<Gift> =
+        giftStore.list().filter { includePrivate || GiftVault.visibleToPartner(it) }
+
+    /** The partner surface: SHARED gifts only. PRIVATE never appears here. */
+    fun partnerFacingGifts(): List<Gift> = GiftVault.partnerFacing(giftStore.list())
+
+    /** The only sync feed for gifts: SHARED only (Phase 2 pairing adapter calls this). */
+    fun syncableGifts(): List<Gift> = GiftVault.syncable(giftStore.list())
+
+    fun saveGift(gift: Gift): Outcome<Gift> {
+        GiftVault.validateTitle(gift.title)?.let { return Outcome.Err("bad_title", it) }
+        val now = clock.nowMs()
+        val existing = giftStore.byId(gift.id)
+        val normalized = GiftVault.normalize(gift).copy(
+            authorId = gift.authorId.ifBlank { authorId() },
+            createdAt = existing?.createdAt ?: gift.createdAt.takeIf { it > 0L } ?: now,
+            updatedAt = now,
+        )
+        giftStore.save(normalized)
+        return Outcome.Ok(normalized)
+    }
+
+    /** Deletes the row and the optional image file under `filesDir/store`. */
+    fun deleteGift(id: String) {
+        val gift = giftStore.byId(id)
+        giftStore.delete(id)
+        gift?.imagePath?.takeIf { it.isNotBlank() }?.let(::deletePhotoFile)
+    }
+
+    fun setGiftState(id: String, state: GiftState): Outcome<Gift> {
+        val gift = giftStore.byId(id) ?: return Outcome.Err("no_gift", "That gift is gone.")
+        giftStore.setState(id, state, clock.nowMs())
+        return Outcome.Ok(gift.copy(state = state, updatedAt = clock.nowMs()))
+    }
+
+    // ------------------------------------------------------------------------ F3 watch party
+
+    fun watchParty(id: String): Party? = partyStore.byId(id)
+
+    fun openWatchParty(): Party? = partyStore.open()
+
+    fun startWatchParty(title: String, mediaRef: String): Outcome<Party> {
+        if (title.isBlank()) return Outcome.Err("empty_title", "Give the watch night a name.")
+        val now = clock.nowMs()
+        val party = Party(
+            id = Ids.newId(),
+            title = title.trim().take(80),
+            mediaRef = mediaRef.trim().take(Validation.TITLE_MAX),
+            state = com.pairspace.app.domain.PartyState.IDLE,
+            positionMs = 0L,
+            createdAt = now,
+            updatedAt = now,
+        )
+        partyStore.save(party)
+        return Outcome.Ok(party)
+    }
+
+    /**
+     * Appends one local event and re-derives the party state through the pure engine, so the
+     * stored row always equals `WatchParty.replay(events)`.
+     */
+    fun appendPartyEvent(
+        partyId: String,
+        kind: PartyEventKind,
+        positionMs: Long,
+        payload: String = "",
+    ): Outcome<PartyEvent> {
+        val party = partyStore.byId(partyId)
+            ?: return Outcome.Err("no_party", "That watch night is no longer here.")
+        val now = clock.nowMs()
+        val payloadText = payload.trim().take(Validation.NOTE_MAX)
+        val event = PartyEvent(
+            id = Ids.newId(),
+            partyId = partyId,
+            seq = partyStore.nextSeq(partyId),
+            atMs = now,
+            actorId = authorId(),
+            kind = kind,
+            positionMs = positionMs.coerceIn(0L, WatchParty.MAX_POSITION_MS),
+            payload = payloadText,
+        )
+        partyStore.append(event)
+        partyStore.save(WatchParty.apply(party, event))
+        return Outcome.Ok(event)
+    }
+
+    fun partyEvents(partyId: String, limit: Int = 500): List<PartyEvent> =
+        partyStore.events(partyId, limit)
+
+    fun endWatchParty(partyId: String) {
+        appendPartyEvent(partyId, PartyEventKind.END, 0L)
+    }
+
+    // ------------------------------------------------------------------------ F4 co-working
+
+    fun focusConfig(): FocusConfig = focusStore.config()
+
+    fun saveFocusConfig(config: FocusConfig): Outcome<FocusConfig> {
+        val normalized = Pomodoro.normalizeConfig(config)
+        focusStore.saveConfig(normalized)
+        return Outcome.Ok(normalized)
+    }
+
+    fun startFocusSession(phase: FocusPhase, roundIndex: Int): Outcome<FocusSession> {
+        val now = clock.nowMs()
+        val config = focusConfig()
+        val session = FocusSession(
+            id = Ids.newId(),
+            phase = phase,
+            startedAtMs = now,
+            plannedMs = Pomodoro.plannedMs(phase, config),
+            roundIndex = roundIndex.coerceAtLeast(0),
+            createdAt = now,
+        )
+        focusStore.put(session)
+        return Outcome.Ok(session)
+    }
+
+    /** Closes a running block; `actualMs` is clamped to the elapsed wall time. */
+    fun finishFocusSession(
+        id: String,
+        nowMs: Long = clock.nowMs(),
+        note: String = "",
+    ): Outcome<FocusSession> {
+        val session = focusStore.byId(id)
+            ?: return Outcome.Err("no_session", "That focus block is gone.")
+        val actual = Pomodoro.elapsedMs(session.startedAtMs, nowMs)
+        val completed = session.copy(
+            endedAtMs = nowMs,
+            actualMs = actual,
+            completed = actual >= session.plannedMs,
+            note = note.trim().take(Pomodoro.NOTE_MAX),
+        )
+        focusStore.put(completed)
+        return Outcome.Ok(completed)
+    }
+
+    fun focusSessions(day: LocalDate): List<FocusSession> {
+        val from = day.atStartOfDay(zone).toInstant().toEpochMilli()
+        val to = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        return focusStore.sessionsBetween(from, to)
+    }
+
+    fun focusDay(day: LocalDate = LocalDate.now()): FocusDay =
+        Pomodoro.summarise(focusSessions(day), day, focusConfig(), zone)
+
+    fun focusStreak(today: LocalDate = LocalDate.now()): Int {
+        val days = focusStore.completedWorkSessions()
+            .map { Pomodoro.dayOf(it.startedAtMs, zone) }
+            .toSet()
+        return Pomodoro.streak(days, today, focusConfig().goalRoundsPerDay.coerceAtLeast(1))
+    }
+
+    // ------------------------------------------------------------------------ F5 pet / room
+
+    /** The pet advanced to now (idempotent for the same instant and date set). */
+    fun pet(): Pet? {
+        val stored = petStore.pet() ?: return null
+        val ticked = PetState.tick(stored, clock.nowMs(), checkInDates(), zone)
+        if (ticked != stored) runCatching { petStore.save(ticked) }
+        return ticked
+    }
+
+    fun createPet(name: String, species: String): Outcome<Pet> {
+        if (name.isBlank()) return Outcome.Err("empty_name", "Give your pet a name.")
+        if (petStore.pet() != null) return Outcome.Err("exists", "You already have a pet.")
+        val now = clock.nowMs()
+        val pet = PetState.initial(now).copy(
+            name = name.trim().take(40),
+            species = species.trim().take(40).ifBlank { "egg" },
+            stage = com.pairspace.app.domain.PetStage.EGG,
+        )
+        petStore.save(pet)
+        return Outcome.Ok(pet)
+    }
+
+    /** The single care write path: one event + the re-derived pet state. */
+    fun petCare(kind: PetEventKind, note: String = ""): Outcome<Pet> {
+        val current = pet() ?: return Outcome.Err("no_pet", "Adopt a pet first.")
+        val now = clock.nowMs()
+        val event = PetEvent(
+            id = Ids.newId(),
+            atMs = now,
+            kind = kind,
+            actorId = authorId(),
+            note = note.trim().take(Validation.NOTE_MAX),
+            hungerDelta = when (kind) {
+                PetEventKind.FEED -> 25
+                PetEventKind.RITUAL -> 5
+                else -> 0
+            },
+            moodDelta = when (kind) {
+                PetEventKind.PLAY -> 20
+                PetEventKind.RITUAL -> 15
+                PetEventKind.CLEAN -> 10
+                PetEventKind.CHECK_IN -> 10
+                else -> 0
+            },
+            energyDelta = when (kind) {
+                PetEventKind.PLAY -> -5
+                PetEventKind.NAP -> 30
+                PetEventKind.FEED -> 5
+                else -> 0
+            },
+            xpDelta = when (kind) {
+                PetEventKind.RITUAL -> 15
+                PetEventKind.PLAY -> 10
+                PetEventKind.CHECK_IN -> 10
+                PetEventKind.FEED -> 8
+                PetEventKind.CLEAN -> 5
+                PetEventKind.NAP -> 3
+            },
+        )
+        petStore.insertEvent(event)
+        val updated = PetState.apply(current, event)
+        petStore.save(updated)
+        return Outcome.Ok(updated)
+    }
+
+    fun renamePet(name: String): Outcome<Pet> {
+        if (name.isBlank()) return Outcome.Err("empty_name", "Give your pet a name.")
+        val current = petStore.pet() ?: return Outcome.Err("no_pet", "Adopt a pet first.")
+        val renamed = current.copy(name = name.trim().take(40), updatedAt = clock.nowMs())
+        petStore.save(renamed)
+        return Outcome.Ok(renamed)
+    }
+
+    fun setRoomTheme(theme: String): Outcome<Pet> {
+        val current = petStore.pet() ?: return Outcome.Err("no_pet", "Adopt a pet first.")
+        val themed = current.copy(roomTheme = theme.trim().take(40), updatedAt = clock.nowMs())
+        petStore.save(themed)
+        return Outcome.Ok(themed)
+    }
+
+    fun petEvents(limit: Int = 200): List<PetEvent> = petStore.events(limit)
+
+    private fun checkInDates(): Set<LocalDate> =
+        runCatching { checkIns.all(400).map { it.date }.toSet() }.getOrDefault(emptySet())
+
+    // ------------------------------------------------------------------------ F6 journeys
+
+    fun journeyTemplates(): List<JourneyTemplate> = Journeys.templates
+
+    fun activeJourney(): Journey? = journeyStore.active()
+
+    fun startJourney(templateId: String): Outcome<Journey> {
+        if (journeyStore.active() != null) {
+            return Outcome.Err("in_progress", "Finish or abandon the current journey first.")
+        }
+        val journey = Journeys.start(templateId, clock.nowMs(), authorId())
+            ?: return Outcome.Err("no_template", "That journey is not available.")
+        journeyStore.save(journey)
+        return Outcome.Ok(journey)
+    }
+
+    /**
+     * Saves this device's answer for the current step. The partner answer for a
+     * [com.pairspace.app.domain.StepAudience.EACH] step comes from the local simulated validation
+     * below until LAN sync (v7) ships.
+     */
+    fun answerJourneyStep(stepIndex: Int, answer: String): Outcome<Journey> {
+        val journey = journeyStore.active()
+            ?: return Outcome.Err("no_journey", "No journey is in progress.")
+        if (stepIndex != journey.stepIndex) {
+            return Outcome.Err("wrong_step", "Answer the step that is open.")
+        }
+        val text = answer.trim().take(Journeys.ANSWER_MAX)
+        if (text.isEmpty()) return Outcome.Err("empty_answer", "Write a line first.")
+        val existing = journeyStore.steps(journey.id).firstOrNull { it.stepIndex == stepIndex }
+        val updated = (existing ?: JourneyAnswer(journey.id, stepIndex)).copy(answerSelf = text)
+        journeyStore.putStep(updated, updated.completedAtMs)
+        return Outcome.Ok(journey)
+    }
+
+    /**
+     * Records the local "other phone" answer for the open [com.pairspace.app.domain.StepAudience.EACH]
+     * step, mirroring the simulated-partner pattern the rest of the app already uses
+     * (`LocalPartnerBrain`). Until LAN sync (v7) lands there is no remote answer, so without this a
+     * user could answer every step and still be unable to advance — the dead end the integration
+     * audit found. The stored text is encrypted by `JourneyDao` like every other answer, and the
+     * engine still enforces the cool-down and the "one step at a time" rule.
+     *
+     * Refuses a already-answered step, a TOGETHER step and a journey with a live cool-down; the
+     * result value is the (unchanged) journey so callers re-render from the database.
+     */
+    fun answerJourneyPartnerStep(stepIndex: Int): Outcome<Journey> {
+        val journey = journeyStore.active()
+            ?: return Outcome.Err("no_journey", "No journey is in progress.")
+        if (stepIndex != journey.stepIndex) {
+            return Outcome.Err("wrong_step", "Answer the step that is open.")
+        }
+        val step = Journeys.prompt(journey)
+            ?: return Outcome.Err("no_step", "This step is no longer available.")
+        if (step.audience != com.pairspace.app.domain.StepAudience.EACH) {
+            return Outcome.Err("one_answer", "This step only needs one answer.")
+        }
+        val existing = journeyStore.steps(journey.id).firstOrNull { it.stepIndex == stepIndex }
+        if (existing?.answerPartner?.isNotBlank() == true) return Outcome.Ok(journey)
+        val updated = (existing ?: JourneyAnswer(journey.id, stepIndex))
+            .copy(answerPartner = SIMULATED_PARTNER_ANSWER)
+        journeyStore.putStep(updated, updated.completedAtMs)
+        return Outcome.Ok(journey)
+    }
+
+    fun advanceJourney(): Outcome<Journey> {
+        val journey = journeyStore.active()
+            ?: return Outcome.Err("no_journey", "No journey is in progress.")
+        val now = clock.nowMs()
+        if (!Journeys.canAdvance(journey, now)) {
+            return Outcome.Err("cooling", "Give it a few more minutes before the next step.")
+        }
+        val step = Journeys.prompt(journey)
+        val answer = journeyStore.steps(journey.id).firstOrNull { it.stepIndex == journey.stepIndex }
+        val answered = Journeys.isStepAnswered(step, answer)
+        if (!answered) return Outcome.Err("unanswered", "Answer this step before moving on.")
+        val advanced = Journeys.advance(journey, now, journey.stepIndex + 1)
+        if (advanced == journey) return Outcome.Err("not_ready", "This journey cannot advance yet.")
+        journeyStore.save(advanced)
+        return Outcome.Ok(advanced)
+    }
+
+    fun abandonJourney(): Outcome<Journey> {
+        val journey = journeyStore.active()
+            ?: return Outcome.Err("no_journey", "No journey is in progress.")
+        val abandoned = Journeys.abandon(journey, clock.nowMs())
+        journeyStore.save(abandoned)
+        return Outcome.Ok(abandoned)
+    }
+
+    fun journeyAnswers(journeyId: String): List<JourneyAnswer> = journeyStore.steps(journeyId)
+
+    fun addAffirmation(text: String): Outcome<String> {
+        val trimmed = text.trim().take(Journeys.ANSWER_MAX)
+        if (trimmed.isEmpty()) return Outcome.Err("empty", "Write something for the jar first.")
+        val id = Ids.newId()
+        journeyStore.addAffirmation(id, trimmed, authorId(), clock.nowMs())
+        return Outcome.Ok(id)
+    }
+
+    fun drawAffirmation(seed: Long = clock.nowMs()): String? =
+        Journeys.drawAffirmation(journeyStore.affirmations().map { it.text }, seed)
+
+    // -------------------------------------------------------------------------- F7 albums
+
+    fun albumList(limit: Int = 200): List<Album> = albumStore.list(limit)
+
+    fun album(id: String): Album? = albumStore.byId(id)
+
+    fun albumItems(albumId: String, limit: Int = 500): List<AlbumItem> =
+        albumStore.items(albumId, limit)
+
+    fun createAlbum(title: String): Outcome<Album> {
+        val normalized = Albums.normalizeTitle(title)
+            ?: return Outcome.Err("empty_title", "Give the album a name.")
+        val now = clock.nowMs()
+        val album = Album(
+            id = Ids.newId(),
+            title = normalized,
+            authorId = authorId(),
+            createdAt = now,
+            updatedAt = now,
+        )
+        albumStore.save(album)
+        return Outcome.Ok(album)
+    }
+
+    /** Copies [bytes] into `filesDir/albums` and records the row; the file path is plain. */
+    fun addAlbumItem(
+        albumId: String,
+        bytes: ByteArray,
+        extension: String,
+        caption: String,
+        takenAtMs: Long?,
+    ): Outcome<AlbumItem> {
+        if (albumStore.byId(albumId) == null) {
+            return Outcome.Err("no_album", "That album is gone.")
+        }
+        if (Albums.atCapacity(albumStore.itemCount(albumId))) {
+            return Outcome.Err("album_full", "This album reached ${Albums.MAX_ITEMS_PER_ALBUM} photos.")
+        }
+        val path = when (val copied = MediaFiles.copy(App.instance, MediaKind.ALBUM, bytes, extension)) {
+            is Outcome.Ok -> copied.value
+            is Outcome.Err -> return copied
+        }
+        val now = clock.nowMs()
+        val item = AlbumItem(
+            id = Ids.newId(),
+            albumId = albumId,
+            filePath = path,
+            caption = Albums.normalizeCaption(caption).orEmpty(),
+            takenAtMs = takenAtMs,
+            takenDay = takenAtMs?.let { Albums.itemDay(it, zone) },
+            createdAt = now,
+        )
+        albumStore.addItem(item)
+        albumStore.touch(albumId, now)
+        if (albumStore.byId(albumId)?.coverItemId == null) {
+            albumStore.setCover(albumId, item.id, now)
+        }
+        return Outcome.Ok(item)
+    }
+
+    fun deleteAlbumItem(id: String) {
+        val item = albumStore.itemById(id) ?: return
+        albumStore.deleteItem(id)
+        MediaFiles.delete(item.filePath)
+        val album = albumStore.byId(item.albumId)
+        if (album?.coverItemId == id) albumStore.setCover(item.albumId, null, clock.nowMs())
+    }
+
+    fun deleteAlbum(id: String) {
+        albumStore.items(id, Albums.MAX_ITEMS_PER_ALBUM).forEach { MediaFiles.delete(it.filePath) }
+        albumStore.deleteItems(id)
+        albumStore.delete(id)
+    }
+
+    /** Photos from earlier years on today's month/day (±1 day for leap days). */
+    fun onThisDay(today: LocalDate = LocalDate.now()): List<AlbumItem> =
+        Albums.onThisDay(albumStore.allItems(2_000), today, zone)
+
+    // ------------------------------------------------------------------------ F8 capsules
+
+    /** Sealed rows are projected without their letter; opened rows are returned in full. */
+    fun capsuleList(includeSealed: Boolean = true): List<Capsule> =
+        capsuleStore.list().filter { includeSealed || it.openedAtMs != null }
+
+    fun sealCapsule(
+        title: String,
+        letter: String,
+        unlockDate: LocalDate,
+        media: ByteArray? = null,
+        mediaKind: CapsuleMediaKind = CapsuleMediaKind.NONE,
+    ): Outcome<Capsule> {
+        val titleText = title.trim().take(CapsuleLock.TITLE_MAX)
+        if (titleText.isEmpty()) return Outcome.Err("empty_title", "Give the capsule a title.")
+        val today = LocalDate.now()
+        val date = CapsuleLock.validateUnlockDate(today, unlockDate)
+            ?: return Outcome.Err(
+                "bad_date",
+                "Pick a date between ${CapsuleLock.MIN_LOCK_DAYS} and ${CapsuleLock.MAX_LOCK_DAYS} days ahead.",
+            )
+        var mediaPath: String? = null
+        if (media != null && media.isNotEmpty()) {
+            val extension = when (mediaKind) {
+                CapsuleMediaKind.PHOTO -> "jpg"
+                CapsuleMediaKind.VOICE -> "m4a"
+                CapsuleMediaKind.VIDEO -> "mp4"
+                CapsuleMediaKind.NONE -> return Outcome.Err("bad_media", "Choose a media kind.")
+            }
+            mediaPath = when (
+                val copied = MediaFiles.copy(App.instance, MediaKind.CAPSULE, media, extension)
+            ) {
+                is Outcome.Ok -> copied.value
+                is Outcome.Err -> return copied
+            }
+        }
+        val now = clock.nowMs()
+        val capsule = CapsuleLock.normalize(
+            Capsule(
+                id = Ids.newId(),
+                title = titleText,
+                letter = letter.trim().take(CapsuleLock.LETTER_MAX),
+                unlockDate = date,
+                unlockAtMs = CapsuleLock.unlockInstantMs(date, zone),
+                unlockZone = zone.id,
+                mediaPath = mediaPath,
+                mediaKind = if (mediaPath == null) CapsuleMediaKind.NONE else mediaKind,
+                authorId = authorId(),
+                createdAt = now,
+            ),
+            zone,
+        )
+        capsuleStore.save(capsule)
+        return Outcome.Ok(capsule)
+    }
+
+    /** Capsules whose unlock date has arrived and that are still unopened. */
+    fun capsuleDueToday(today: LocalDate = LocalDate.now()): List<Capsule> =
+        capsuleStore.due(today)
+
+    /** The only read that returns a letter: the gate is checked before the row is selected. */
+    fun openCapsule(id: String): Outcome<Capsule> {
+        val now = clock.nowMs()
+        val today = LocalDate.now()
+        val capsule = capsuleStore.byId(id)
+            ?: return Outcome.Err("no_capsule", "That capsule is gone.")
+        if (!CapsuleLock.canOpen(capsule, today, now, zone)) {
+            return Outcome.Err("locked", "This capsule opens on ${capsule.unlockDate}.")
+        }
+        capsuleStore.markOpened(id, now)
+        return Outcome.Ok(capsule.copy(openedAtMs = capsule.openedAtMs ?: now))
+    }
+
+    fun deleteCapsule(id: String) {
+        val capsule = capsuleStore.byId(id) ?: return
+        capsuleStore.delete(id)
+        capsule.mediaPath?.takeIf { it.isNotBlank() }?.let(MediaFiles::delete)
+    }
+
+    // -------------------------------------------------------------------- F9 song of the day
+
+    fun songOfDay(date: LocalDate = LocalDate.now()): Song? = songStore.byDate(date)
+
+    fun recentSongs(limit: Int = 60): List<Song> = songStore.recent(limit)
+
+    /** One song per calendar day: re-picking a day updates that row instead of adding one. */
+    fun setSongOfDay(
+        title: String,
+        artist: String,
+        note: String = "",
+        mediaRef: String = "",
+        date: LocalDate = LocalDate.now(),
+    ): Outcome<Song> {
+        SongOfDay.validateTitle(title)?.let { return Outcome.Err("bad_title", it) }
+        val existing = songStore.byDate(date)
+        val now = clock.nowMs()
+        val song = SongOfDay.normalize(
+            Song(
+                id = existing?.id ?: Ids.newId(),
+                date = date,
+                title = title,
+                artist = artist,
+                note = note,
+                mediaRef = mediaRef,
+                authorId = authorId(),
+                createdAt = existing?.createdAt ?: now,
+            )
+        )
+        songStore.save(song)
+        return Outcome.Ok(song)
+    }
+
+    fun deleteSong(id: String) {
+        songStore.delete(id)
+    }
+
+    // ------------------------------------------------------------------------- S1 postcards
+
+    fun postcardList(limit: Int = 200): List<Postcard> = postcardStore.list(limit)
+
+    fun sendPostcard(
+        kind: PostcardKind,
+        bytes: ByteArray,
+        extension: String,
+        durationMs: Long,
+        samples: List<Int>,
+        caption: String = "",
+    ): Outcome<Postcard> {
+        val clamped = PostcardRules.clampDuration(durationMs)
+        PostcardRules.validate(kind, clamped, bytes.size.toLong(), "pending")
+            ?.let { return Outcome.Err("bad_postcard", it) }
+        val path = when (
+            val copied = MediaFiles.copy(App.instance, MediaKind.POSTCARD, bytes, extension)
+        ) {
+            is Outcome.Ok -> copied.value
+            is Outcome.Err -> return copied
+        }
+        val postcard = Postcard(
+            id = Ids.newId(),
+            kind = kind,
+            durationMs = clamped,
+            waveform = PostcardRules.waveformFrom(samples),
+            mediaPath = path,
+            thumbPath = null,
+            caption = caption.trim().take(PostcardRules.CAPTION_MAX),
+            authorId = authorId(),
+            createdAt = clock.nowMs(),
+        )
+        postcardStore.save(postcard)
+        return Outcome.Ok(postcard)
+    }
+
+    /** Write-once open: the second call keeps the original `opened_at`. */
+    fun openPostcard(id: String): Outcome<Postcard> {
+        val postcard = postcardStore.byId(id)
+            ?: return Outcome.Err("no_postcard", "That postcard is gone.")
+        val now = clock.nowMs()
+        postcardStore.markOpened(id, now)
+        return Outcome.Ok(postcard.copy(openedAtMs = postcard.openedAtMs ?: now))
+    }
+
+    fun deletePostcard(id: String) {
+        val postcard = postcardStore.byId(id) ?: return
+        postcardStore.delete(id)
+        MediaFiles.delete(postcard.mediaPath)
+        postcard.thumbPath?.takeIf { it.isNotBlank() }?.let(MediaFiles::delete)
+    }
+
+    // ---------------------------------------------------------------------- S2 lock screen
+
+    fun lockPrefs(): LockPrefs = lockScreenStore.prefs()
+
+    fun saveLockPrefs(prefs: LockPrefs): Outcome<LockPrefs> {
+        val saved = prefs.copy(updatedAtMs = clock.nowMs())
+        lockScreenStore.savePrefs(saved)
+        return Outcome.Ok(saved)
+    }
+
+    /**
+     * Cards for the redacted lock surface. Bodies are built from enum state and counts only —
+     * never from `FieldCipher.decrypt` prose — and then projected through the mask, so a HIDDEN
+     * kind only ever exposes the fixed placeholder.
+     */
+    fun lockCards(): List<LockCard> {
+        val cards = mutableListOf<LockCard>()
+        val pinned = runCatching { pinnedStatus() }.getOrNull()
+        if (pinned != null && pinned.text.isNotBlank()) {
+            cards += LockCard(LockCardKind.PINNED, LockScreen.label(LockCardKind.PINNED), pinned.text)
+        }
+        runCatching { songOfDay() }.getOrNull()?.let { song ->
+            // The title/artist are user data: the lock body is the fixed engine copy.
+            cards += LockCard(
+                LockCardKind.SONG,
+                LockScreen.label(LockCardKind.SONG),
+                SongOfDay.privateSubtitle(),
+            )
+        }
+        runCatching { openWatchParty() }.getOrNull()?.let { party ->
+            cards += LockCard(
+                LockCardKind.WATCH_PARTY,
+                LockScreen.label(LockCardKind.WATCH_PARTY),
+                WatchParty.stateLabel(party.state),
+            )
+        }
+        runCatching { pet() }.getOrNull()?.let { pet ->
+            cards += LockCard(
+                LockCardKind.PET,
+                LockScreen.label(LockCardKind.PET),
+                PetState.moodLabel(pet.mood),
+                hasSensitiveText = false,
+            )
+        }
+        val due = runCatching { capsuleDueToday() }.getOrDefault(emptyList()).size
+        if (due > 0) {
+            cards += LockCard(
+                LockCardKind.CAPSULE,
+                LockScreen.label(LockCardKind.CAPSULE),
+                if (due == 1) "1 capsule is ready" else "$due capsules are ready",
+                hasSensitiveText = false,
+            )
+        }
+        val albumCount = runCatching { albumStore.list(1).size }.getOrDefault(0)
+        if (albumCount > 0) {
+            cards += LockCard(
+                LockCardKind.ALBUM,
+                LockScreen.label(LockCardKind.ALBUM),
+                "Photos are saved",
+                hasSensitiveText = false,
+            )
+        }
+        runCatching { activeJourney() }.getOrNull()?.let { journey ->
+            cards += LockCard(
+                LockCardKind.JOURNEY,
+                LockScreen.label(LockCardKind.JOURNEY),
+                "Step ${journey.stepIndex + 1} of ${Journeys.steps(journey.templateId).size}",
+                hasSensitiveText = false,
+            )
+        }
+        return LockScreen.project(cards, lockPrefs())
+    }
+
     // --------------------------------------------------------------- data mgmt
 
     fun exportSummary(): String = buildString {
@@ -968,6 +1812,378 @@ class Repositories(
                 }
             }
         )
+        // -------------------------------------------------- v6 phase-1 roadmap blocks
+        // Thirteen new top-level keys (20 -> 33). Every block is runCatching-guarded so one
+        // damaged row cannot abort the user's export, and every list is capped so a
+        // pathological database cannot produce an unopenable JSON file. The export is
+        // user-initiated: capsule letters are included, exactly like the rest of the data.
+        root.put(
+            "recipes",
+            runCatching {
+                JSONArray().apply {
+                    recipeStore.list(1_000).forEach { recipe ->
+                        put(
+                            JSONObject().apply {
+                                put("id", recipe.id)
+                                put("title", recipe.title)
+                                put("note", recipe.note)
+                                put("servings", recipe.servings)
+                                put("ingredients", JSONArray().apply { recipe.ingredients.forEach { put(it) } })
+                                put("steps", JSONArray().apply { recipe.steps.forEach { put(it) } })
+                                put("authorId", recipe.authorId)
+                                put("createdAt", recipe.createdAt)
+                            }
+                        )
+                    }
+                }
+            }.getOrElse { JSONArray() }
+        )
+        root.put(
+            "mealPlan",
+            runCatching {
+                JSONArray().apply {
+                    mealPlanStore.all(10_000).forEach { slot ->
+                        put(
+                            JSONObject().apply {
+                                put("weekStart", slot.weekStart.toString())
+                                put("dayIndex", slot.dayIndex)
+                                put("meal", slot.meal.name)
+                                put("recipeId", slot.recipeId ?: JSONObject.NULL)
+                                put("label", slot.title)
+                                put("createdAt", slot.createdAt)
+                            }
+                        )
+                    }
+                }
+            }.getOrElse { JSONArray() }
+        )
+        root.put(
+            "gifts",
+            runCatching {
+                // Every gift INCLUDING private ones (this is the user's own export), plus the
+                // visibility flag so a reader can tell which ones never sync.
+                JSONArray().apply {
+                    giftStore.list(2_000).forEach { gift ->
+                        put(
+                            JSONObject().apply {
+                                put("id", gift.id)
+                                put("title", gift.title)
+                                put("note", gift.note)
+                                put("url", gift.url)
+                                put("priceLabel", gift.priceLabel)
+                                put("occasion", gift.occasion)
+                                put("forDate", gift.forDate?.toString() ?: JSONObject.NULL)
+                                put("visibility", gift.visibility.name)
+                                put("state", gift.state.name)
+                                put("authorId", gift.authorId)
+                                put("imagePath", gift.imagePath ?: JSONObject.NULL)
+                                put("createdAt", gift.createdAt)
+                                put("updatedAt", gift.updatedAt)
+                            }
+                        )
+                    }
+                }
+            }.getOrElse { JSONArray() }
+        )
+        // Nested like `trips[].places`: each party carries its own event log.
+        root.put(
+            "watchParty",
+            runCatching {
+                val events = partyStore.eventsByParty(5_000)
+                JSONObject().put(
+                    "parties",
+                    JSONArray().apply {
+                        partyStore.list(200).forEach { party ->
+                            put(
+                                JSONObject().apply {
+                                    put("id", party.id)
+                                    put("title", party.title)
+                                    put("mediaRef", party.mediaRef)
+                                    put("state", party.state.name)
+                                    put("positionMs", party.positionMs)
+                                    put("createdAt", party.createdAt)
+                                    put("updatedAt", party.updatedAt)
+                                    put(
+                                        "events",
+                                        JSONArray().apply {
+                                            events[party.id].orEmpty().forEach { event ->
+                                                put(
+                                                    JSONObject().apply {
+                                                        put("id", event.id)
+                                                        put("seq", event.seq)
+                                                        put("atMs", event.atMs)
+                                                        put("actorId", event.actorId)
+                                                        put("kind", event.kind.name)
+                                                        put("positionMs", event.positionMs)
+                                                        put("payload", event.payload)
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    )
+                                }
+                            )
+                        }
+                    }
+                )
+            }.getOrElse { JSONObject().put("parties", JSONArray()) }
+        )
+        root.put(
+            "focus",
+            runCatching {
+                val config = focusStore.config()
+                JSONObject().apply {
+                    put(
+                        "config",
+                        JSONObject().apply {
+                            put("workMs", config.workMs)
+                            put("shortBreakMs", config.shortBreakMs)
+                            put("longBreakMs", config.longBreakMs)
+                            put("roundsBeforeLong", config.roundsBeforeLong)
+                            put("goalRoundsPerDay", config.goalRoundsPerDay)
+                        }
+                    )
+                    put(
+                        "sessions",
+                        JSONArray().apply {
+                            focusStore.allSessions(5_000).forEach { session ->
+                                put(
+                                    JSONObject().apply {
+                                        put("id", session.id)
+                                        put("phase", session.phase.name)
+                                        put("startedAt", session.startedAtMs)
+                                        put("endedAt", session.endedAtMs ?: JSONObject.NULL)
+                                        put("plannedMs", session.plannedMs)
+                                        put("actualMs", session.actualMs)
+                                        put("roundIndex", session.roundIndex)
+                                        put("completed", session.completed)
+                                        put("note", session.note)
+                                        put("createdAt", session.createdAt)
+                                    }
+                                )
+                            }
+                        }
+                    )
+                }
+            }.getOrElse { JSONObject() }
+        )
+        root.put(
+            "pet",
+            runCatching {
+                JSONObject().apply {
+                    put(
+                        "state",
+                        petStore.pet()?.let { pet ->
+                            JSONObject().apply {
+                                put("id", pet.id)
+                                put("name", pet.name)
+                                put("species", pet.species)
+                                put("hunger", pet.hunger)
+                                put("mood", pet.mood)
+                                put("energy", pet.energy)
+                                put("stage", pet.stage.name)
+                                put("xp", pet.xp)
+                                put("roomTheme", pet.roomTheme)
+                                put("lastTickAt", pet.lastTickAtMs)
+                                put("updatedAt", pet.updatedAt)
+                            }
+                        } ?: JSONObject.NULL
+                    )
+                    put(
+                        "events",
+                        JSONArray().apply {
+                            petStore.events(500).forEach { event ->
+                                put(
+                                    JSONObject().apply {
+                                        put("id", event.id)
+                                        put("atMs", event.atMs)
+                                        put("kind", event.kind.name)
+                                        put("actorId", event.actorId)
+                                        put("note", event.note)
+                                        put("hungerDelta", event.hungerDelta)
+                                        put("moodDelta", event.moodDelta)
+                                        put("energyDelta", event.energyDelta)
+                                        put("xpDelta", event.xpDelta)
+                                    }
+                                )
+                            }
+                        }
+                    )
+                }
+            }.getOrElse { JSONObject() }
+        )
+        // Nested like `trips[].places`: every journey carries its answer steps.
+        root.put(
+            "journeys",
+            runCatching {
+                val steps = journeyStore.stepsByJourney()
+                JSONArray().apply {
+                    journeyStore.list(200).forEach { journey ->
+                        put(
+                            JSONObject().apply {
+                                put("id", journey.id)
+                                put("templateId", journey.templateId)
+                                put("state", journey.state.name)
+                                put("stepIndex", journey.stepIndex)
+                                put("coolDownUntil", journey.coolDownUntilMs ?: JSONObject.NULL)
+                                put("startedAt", journey.startedAtMs)
+                                put("completedAt", journey.completedAtMs ?: JSONObject.NULL)
+                                put("initiatorId", journey.initiatorId)
+                                put(
+                                    "steps",
+                                    JSONArray().apply {
+                                        steps[journey.id].orEmpty().forEach { step ->
+                                            put(
+                                                JSONObject().apply {
+                                                    put("stepIndex", step.stepIndex)
+                                                    put("answerSelf", step.answerSelf)
+                                                    put("answerPartner", step.answerPartner)
+                                                    put("completedAt", step.completedAtMs ?: JSONObject.NULL)
+                                                }
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+            }.getOrElse { JSONArray() }
+        )
+        root.put(
+            "affirmations",
+            runCatching {
+                JSONArray().apply {
+                    journeyStore.affirmations(1_000).forEach { affirmation ->
+                        put(
+                            JSONObject().apply {
+                                put("id", affirmation.id)
+                                put("text", affirmation.text)
+                                put("authorId", affirmation.authorId)
+                                put("createdAt", affirmation.createdAt)
+                            }
+                        )
+                    }
+                }
+            }.getOrElse { JSONArray() }
+        )
+        // Nested like `trips[].places`: each album carries its photo rows (paths, not bytes).
+        root.put(
+            "albums",
+            runCatching {
+                val items = albumStore.itemsByAlbum(2_000)
+                JSONArray().apply {
+                    albumStore.list(200).forEach { album ->
+                        put(
+                            JSONObject().apply {
+                                put("id", album.id)
+                                put("title", album.title)
+                                put("coverItemId", album.coverItemId ?: JSONObject.NULL)
+                                put("authorId", album.authorId)
+                                put("createdAt", album.createdAt)
+                                put("updatedAt", album.updatedAt)
+                                put(
+                                    "items",
+                                    JSONArray().apply {
+                                        items[album.id].orEmpty().forEach { item ->
+                                            put(
+                                                JSONObject().apply {
+                                                    put("id", item.id)
+                                                    put("path", item.filePath)
+                                                    put("caption", item.caption)
+                                                    put("takenAt", item.takenAtMs ?: JSONObject.NULL)
+                                                    put("takenDay", item.takenDay?.toString() ?: JSONObject.NULL)
+                                                    put("width", item.width)
+                                                    put("height", item.height)
+                                                }
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+            }.getOrElse { JSONArray() }
+        )
+        root.put(
+            "capsules",
+            runCatching {
+                // Letters are included: the export is user-initiated and goes to the user.
+                JSONArray().apply {
+                    capsuleStore.all(1_000).forEach { capsule ->
+                        put(
+                            JSONObject().apply {
+                                put("id", capsule.id)
+                                put("title", capsule.title)
+                                put("letter", capsule.letter)
+                                put("unlockDate", capsule.unlockDate.toString())
+                                put("unlockAtMs", capsule.unlockAtMs)
+                                put("unlockZone", capsule.unlockZone)
+                                put("mediaPath", capsule.mediaPath ?: JSONObject.NULL)
+                                put("mediaKind", capsule.mediaKind.name)
+                                put("authorId", capsule.authorId)
+                                put("createdAt", capsule.createdAt)
+                                put("openedAt", capsule.openedAtMs ?: JSONObject.NULL)
+                            }
+                        )
+                    }
+                }
+            }.getOrElse { JSONArray() }
+        )
+        root.put(
+            "songs",
+            runCatching {
+                JSONArray().apply {
+                    songStore.all(2_000).forEach { song ->
+                        put(
+                            JSONObject().apply {
+                                put("id", song.id)
+                                put("date", song.date.toString())
+                                put("title", song.title)
+                                put("artist", song.artist)
+                                put("note", song.note)
+                                put("mediaRef", song.mediaRef)
+                                put("authorId", song.authorId)
+                                put("createdAt", song.createdAt)
+                            }
+                        )
+                    }
+                }
+            }.getOrElse { JSONArray() }
+        )
+        root.put(
+            "postcards",
+            runCatching {
+                JSONArray().apply {
+                    postcardStore.all(2_000).forEach { postcard ->
+                        put(
+                            JSONObject().apply {
+                                put("id", postcard.id)
+                                put("kind", postcard.kind.name)
+                                put("durationMs", postcard.durationMs)
+                                put("waveform", JSONArray().apply { postcard.waveform.forEach { put(it) } })
+                                put("mediaPath", postcard.mediaPath)
+                                put("thumbPath", postcard.thumbPath ?: JSONObject.NULL)
+                                put("caption", postcard.caption)
+                                put("createdAt", postcard.createdAt)
+                                put("openedAt", postcard.openedAtMs ?: JSONObject.NULL)
+                            }
+                        )
+                    }
+                }
+            }.getOrElse { JSONArray() }
+        )
+        root.put(
+            "lockScreen",
+            runCatching {
+                val lockPrefs = lockScreenStore.prefs()
+                JSONObject().apply {
+                    put("mask", lockPrefs.mask)
+                    put("updatedAt", lockPrefs.updatedAtMs)
+                }
+            }.getOrElse { JSONObject() }
+        )
         // ------------------------------------------------------------ beta modules
         // Money, chores, shared lists, question decks, love languages and game night all keep
         // their records in one private JSON preference store, grouped as module -> key -> object.
@@ -993,6 +2209,12 @@ class Repositories(
     companion object {
         /** How long an expired story is kept so the memory calendar can still show its day. */
         const val STORY_RETENTION_MS = 365L * 24L * 60L * 60L * 1_000L
+
+        /**
+         * The local stand-in for the partner's answer on an EACH step before LAN sync ships.
+         * Stored encrypted by `JourneyDao`; never shown as the partner's words in the UI.
+         */
+        const val SIMULATED_PARTNER_ANSWER = "Answered on the other phone (simulated)"
     }
 }
 

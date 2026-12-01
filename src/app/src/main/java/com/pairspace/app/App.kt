@@ -113,6 +113,10 @@ class App : Application() {
             File(filesDir, "tiles").deleteRecursively()
             File(cacheDir, "tiles").deleteRecursively()
             cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+            // v6 phase-1 media directories: shared albums, time-capsule media, postcards.
+            File(filesDir, "albums").deleteRecursively()
+            File(filesDir, "capsules").deleteRecursively()
+            File(filesDir, "postcards").deleteRecursively()
         }.onFailure { Logx.w("Wipe: could not delete app-private files", it) }
 
         runCatching { db.deleteDatabaseFiles() }
