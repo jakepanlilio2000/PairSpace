@@ -130,7 +130,7 @@ Hard constraints: **no network dependencies**, never add
 `gradle/gradle-daemon-jvm.properties` (JDK-25 daemon criteria). `gradle.properties` must keep
 `org.gradle.java.installations.auto-download=false`.
 
-JVM suite: **469 tests across 33 classes, expected 0 failures.** Static contracts that must be kept
+JVM suite: **543 tests across 33 classes, expected 0 failures.** Static contracts that must be kept
 in step with any change: `ManifestContractTest` (exact permission, activity and receiver sets),
 `ExportDeleteContractTest` and `ExportDeleteGapTest` (exact table, export and wipe sets),
 `NetworkPolicyTest`, `NoTrackingSdkTest`, `WidgetRouteContractTest`.
@@ -195,3 +195,4 @@ new files must carry the same header. The license grants no rights to the
 64 KiB cap, AAD `1|dir|seq`), `ReplayWindow` (64-frame), `SyncMerge` (lamport/device LWW,
 tombstones, conflict surfacing). Pure JVM, 74 tests. Phase 2 adds the TCP transport and a
 loopback end-to-end test; Phase 3 adds the pairing UI, `peers` table and export/wipe wiring.
+
