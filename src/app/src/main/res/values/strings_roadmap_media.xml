@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SPDX-License-Identifier: Apache-2.0
+
+  Strings for the roadmap media group screens: shared albums, time capsules, song of the day
+  and voice/video postcards. Names are prefixed `rm_` (roadmap media) so this file can land
+  alongside the other roadmap string files without duplicate-resource collisions.
+-->
+<resources>
+
+    <!-- Shared albums -->
+    <string name="rm_albums_title">Albums</string>
+    <string name="rm_albums_subtitle">Sets of photos you both keep</string>
+    <string name="rm_albums_on_this_day">On this day</string>
+    <string name="rm_albums_on_this_day_hint">Photos from earlier years, on the same day.</string>
+    <string name="rm_albums_section">Albums</string>
+    <string name="rm_albums_create">Create an album</string>
+    <string name="rm_albums_empty">No albums yet. Put your first set of photos in one.</string>
+    <string name="rm_albums_open">Tap to see photos</string>
+    <string name="rm_albums_add_photo">Add photo</string>
+    <string name="rm_albums_rename">Rename</string>
+    <string name="rm_albums_delete">Delete album</string>
+    <string name="rm_albums_no_photos">No photos in this album yet.</string>
+    <string name="rm_albums_photo">Photo</string>
+    <string name="rm_albums_new_name">Album name</string>
+    <string name="rm_albums_name_required">Give the album a name.</string>
+    <string name="rm_albums_created">Album created.</string>
+    <string name="rm_albums_renamed">Album renamed.</string>
+    <string name="rm_albums_save_failed">Could not save the album.</string>
+    <string name="rm_albums_delete_title">Delete album?</string>
+    <string name="rm_albums_delete_message">Every photo in this album is removed from this device.</string>
+    <string name="rm_albums_deleted">Album deleted.</string>
+    <string name="rm_albums_photo_deleted">Photo deleted.</string>
+    <string name="rm_albums_caption_hint">Add a caption (optional)</string>
+    <string name="rm_albums_add">Add</string>
+    <string name="rm_albums_photo_added">Photo added.</string>
+    <string name="rm_albums_too_large">That image is larger than 15 MB. Choose a smaller photo.</string>
+    <string name="rm_albums_unreadable">Could not read that image.</string>
+    <string name="rm_albums_no_caption">No caption</string>
+    <string name="rm_albums_photo_count">%1$d photo</string>
+    <string name="rm_albums_photos_count">%1$d photos</string>
+    <string name="rm_albums_year">%1$d</string>
+
+    <!-- Time capsules -->
+    <string name="rm_capsule_title">Time capsules</string>
+    <string name="rm_capsule_subtitle">Letters with a future date</string>
+    <string name="rm_capsule_section_write">Write a letter</string>
+    <string name="rm_capsule_title_hint">Title</string>
+    <string name="rm_capsule_letter_hint">Write the letter you will open later</string>
+    <string name="rm_capsule_attach_photo">Attach a photo (optional)</string>
+    <string name="rm_capsule_unlock_on">Unlocks %1$s</string>
+    <string name="rm_capsule_seal">Seal a letter</string>
+    <string name="rm_capsule_promise_note">A promise, not DRM: a device owner with root can still read this. This app offers no bypass.</string>
+    <string name="rm_capsule_bad_date">Pick a date between 1 and 3650 days ahead.</string>
+    <string name="rm_capsule_photo_failed">Could not read that photo.</string>
+    <string name="rm_capsule_photo_too_large">That image is larger than 15 MB. Choose a smaller photo.</string>
+    <string name="rm_capsule_photo_attached">Photo sealed with the letter</string>
+    <string name="rm_capsule_remove_photo">Remove</string>
+    <string name="rm_capsule_title_required">Give the capsule a title.</string>
+    <string name="rm_capsule_sealed">Capsule sealed.</string>
+    <string name="rm_capsule_failed">Could not save the capsule.</string>
+    <string name="rm_capsule_section_sealed">Sealed</string>
+    <string name="rm_capsule_section_open">Opened</string>
+    <string name="rm_capsule_empty">No capsules yet. Write one to open on a future date.</string>
+    <string name="rm_capsule_opens_on">Opens %1$s</string>
+    <string name="rm_capsule_has_photo">A photo is sealed with it</string>
+    <string name="rm_capsule_delete">Delete</string>
+    <string name="rm_capsule_action_open">Open now</string>
+    <string name="rm_capsule_opened_on">Opened %1$s</string>
+    <string name="rm_capsule_read_letter">Read letter</string>
+    <string name="rm_capsule_empty_letter">This letter is empty.</string>
+    <string name="rm_capsule_opens_today">Opens today</string>
+    <string name="rm_capsule_day_left">1 day left</string>
+    <string name="rm_capsule_days_left">%1$d days left</string>
+    <string name="rm_capsule_delete_title">Delete capsule?</string>
+    <string name="rm_capsule_delete_message">The letter and its photo are removed from this device.</string>
+    <string name="rm_capsule_deleted">Capsule deleted.</string>
+    <string name="rm_capsule_not_sealed">Not sealed yet</string>
+
+    <!-- Song of the day -->
+    <string name="rm_song_title">Song of the day</string>
+    <string name="rm_song_subtitle">One song, one line</string>
+    <string name="rm_song_section_pick">Pin a song</string>
+    <string name="rm_song_section_today">Today</string>
+    <string name="rm_song_section_history">History</string>
+    <string name="rm_song_title_hint">Song title</string>
+    <string name="rm_song_artist_hint">Artist</string>
+    <string name="rm_song_note_hint">A line about it (optional)</string>
+    <string name="rm_song_link_hint">Link (optional)</string>
+    <string name="rm_song_action_pin">Pin today\'s song</string>
+    <string name="rm_song_empty">No song yet today. Pick one and leave a line.</string>
+    <string name="rm_song_action_pick">Pick today\'s song</string>
+    <string name="rm_song_action_swap">Swap</string>
+    <string name="rm_song_pinned">Pinned for today.</string>
+    <string name="rm_song_save_failed">Could not save the song.</string>
+    <string name="rm_song_history_empty">No earlier songs yet.</string>
+    <string name="rm_song_streak_one">day streak</string>
+    <string name="rm_song_streak_many">day streak</string>
+    <string name="rm_song_saved_label">saved</string>
+    <string name="rm_song_delete">Delete song</string>
+    <string name="rm_song_delete_title">Delete this song?</string>
+    <string name="rm_song_delete_message">It is removed from the history on this device.</string>
+    <string name="rm_song_deleted">Song deleted.</string>
+
+    <!-- Voice and video postcards -->
+    <string name="rm_postcard_title">Postcards</string>
+    <string name="rm_postcard_subtitle">Voice notes and short videos</string>
+    <string name="rm_postcard_section_write">Write a postcard</string>
+    <string name="rm_postcard_section_sent">Sent</string>
+    <string name="rm_postcard_voice_label">Voice postcard</string>
+    <string name="rm_postcard_record">Record a 30-second voice note</string>
+    <string name="rm_postcard_stop">Stop recording</string>
+    <string name="rm_postcard_record_again">Record again</string>
+    <string name="rm_postcard_timer">%1$s / %2$s</string>
+    <string name="rm_postcard_video">Attach a video (30 s max)</string>
+    <string name="rm_postcard_caption_hint">Add a caption (optional)</string>
+    <string name="rm_postcard_private_note">Recording stays on this device.</string>
+    <string name="rm_postcard_finish_take">Send or discard the current take first.</string>
+    <string name="rm_postcard_mic_denied">Microphone access was not granted. You can still attach a video.</string>
+    <string name="rm_postcard_record_failed">Could not start or finish the recording.</string>
+    <string name="rm_postcard_too_short">Record at least one second.</string>
+    <string name="rm_postcard_take_label">Your take</string>
+    <string name="rm_postcard_send">Send postcard</string>
+    <string name="rm_postcard_discard">Discard</string>
+    <string name="rm_postcard_sent">Postcard sent.</string>
+    <string name="rm_postcard_send_failed">Could not save the postcard.</string>
+    <string name="rm_postcard_too_large">That recording is too large to keep on this device.</string>
+    <string name="rm_postcard_video_unreadable">Could not read that video.</string>
+    <string name="rm_postcard_video_too_large">That video is larger than 8 MB. Choose a shorter clip.</string>
+    <string name="rm_postcard_empty">No postcards yet. Record a voice note or attach a short video.</string>
+    <string name="rm_postcard_empty_action">Record a voice note</string>
+    <string name="rm_postcard_play">Play</string>
+    <string name="rm_postcard_play_failed">Could not play that postcard.</string>
+    <string name="rm_postcard_heard">Heard</string>
+    <string name="rm_postcard_delete">Delete postcard</string>
+    <string name="rm_postcard_delete_title">Delete this postcard?</string>
+    <string name="rm_postcard_delete_message">The recording or video is removed from this device.</string>
+    <string name="rm_postcard_deleted">Postcard deleted.</string>
+    <string name="rm_postcard_kind_voice">Voice</string>
+    <string name="rm_postcard_kind_video">Video</string>
+
+</resources>
