@@ -34,7 +34,7 @@ privacy-preserving. This file is short on purpose; the detail lives in
      reference pattern for a preferences-only store: exported as the top-level `beta` object and
      wiped with `BetaStore.clearAll()`.
 5. **Quality gates.** `clean assembleDebug testDebugUnitTest assembleRelease lintDebug` must pass;
-   `src/build.ps1` runs the same sequence. The JVM suite is **543 tests in 33
+   `src/build.ps1` runs the same sequence. The JVM suite is **543 tests in 38
    classes, 0 failures**: add a JVM test for every new pure rule or contract, and update
    `ManifestContractTest` (exact permissions/activities/receivers) and `ExportDeleteContractTest`
    (exact tables/export/wipe) whenever the manifest, schema or export changes. Never weaken an
@@ -53,4 +53,5 @@ privacy-preserving. This file is short on purpose; the detail lives in
    Every new Kotlin file starts with `// SPDX-License-Identifier: Apache-2.0`.
    Do not add a dependency or bundled asset whose license is incompatible with
    Apache-2.0, and record any new third-party attribution in `NOTICE`.
+
 
