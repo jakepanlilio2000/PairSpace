@@ -237,3 +237,9 @@ Phase 1 of serverless pairing is in `pairing/`: ECDH P-256 + HKDF + AES-GCM fram
 8-character invite code, a 6-digit safety code the two people compare, replay protection and
 an LWW sync merge. Transport, pairing UI and peer management are the next milestone; see
 [docs/LAN_PAIRING.md](docs/LAN_PAIRING.md).
+
+## Releases and signing
+
+Debug builds need no setup. Release builds are signed from an out-of-repo
+keystore described in [docs/SIGNING.md](docs/SIGNING.md) — never commit a key or
+its passwords.

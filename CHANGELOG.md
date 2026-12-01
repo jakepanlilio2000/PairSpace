@@ -134,3 +134,12 @@ ad-free, palette-driven, and included in export and delete-all from the first bu
 - Design and threat model: [docs/LAN_PAIRING.md](docs/LAN_PAIRING.md).
 - Phase 2 (TCP transport + loopback integration test) and Phase 3 (pairing UI, peers table,
   export/wipe, revocation) are still to come.
+
+### Added — signed release pipeline
+
+- Release signing is configured through `PAIRSPACE_STORE_FILE`,
+  `PAIRSPACE_STORE_PASSWORD`, `PAIRSPACE_KEY_ALIAS` and `PAIRSPACE_KEY_PASSWORD`;
+  the keystore and its credentials live outside the repository. See
+  [docs/SIGNING.md](docs/SIGNING.md).
+- First signed build: `pairspace-1.0.1-beta-release.apk` (debug-key beta
+  artifacts remain available for testing).
