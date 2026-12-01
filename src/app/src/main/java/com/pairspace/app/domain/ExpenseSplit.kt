@@ -38,23 +38,6 @@ object ExpenseSplit {
         val totalMinor: Long get() = selfMinor + partnerMinor
     }
 
-    private val SYMBOLS = mapOf(
-        "CNY" to "¥",
-        "USD" to "$",
-        "EUR" to "€",
-        "GBP" to "£",
-        "JPY" to "¥",
-        "KRW" to "₩",
-    )
-
-    private val MINOR_DIGITS = mapOf(
-        "CNY" to 2,
-        "USD" to 2,
-        "EUR" to 2,
-        "GBP" to 2,
-        "JPY" to 0,
-        "KRW" to 0,
-    )
 
     private const val MAX_RATIO = 10_000L
     private const val MAX_WHOLE_DIGITS = 15
@@ -63,13 +46,10 @@ object ExpenseSplit {
     fun normalize(currency: String): String = currency.trim().uppercase(Locale.ROOT)
 
     /** Number of decimal digits used by [currency]'s minor unit (JPY has none). */
-    fun minorDigits(currency: String): Int = MINOR_DIGITS[normalize(currency)] ?: 2
+    fun minorDigits(currency: String): Int = CurrencyCatalog.minorDigits(currency)
 
     /** Display prefix for [currency]; unknown codes fall back to a code-and-space prefix. */
-    fun symbol(currency: String): String {
-        val code = normalize(currency)
-        return SYMBOLS[code] ?: "$code "
-    }
+    fun symbol(currency: String): String = CurrencyCatalog.symbol(currency)
 
     /**
      * Splits [amountMinor] by integer ratios, without drift: `partnerMinor` is the rounded
@@ -259,3 +239,4 @@ object ExpenseSplit {
         return value
     }
 }
+
