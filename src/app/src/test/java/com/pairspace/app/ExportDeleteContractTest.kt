@@ -46,6 +46,28 @@ class ExportDeleteContractTest {
         "inbox" to "inbox",
         // Documented exclusion (see the class comment above).
         "outbox" to "[excluded: O-3 dead table]",
+        // v6 phase 1 (docs/design/A_SCHEMA_DOMAIN.md §4.1): thirteen new top-level keys; the
+        // nested ones live under a parent block, exactly like `trips[].places`.
+        "recipes" to "recipes",
+        "meal_plans" to "mealPlan",
+        "gifts" to "gifts",
+        "watch_parties" to "watchParty",
+        "watch_events" to "watchParty[].events",
+        "focus_sessions" to "focus.sessions",
+        // A §4.1 shapes the block as {config, sessions}; §4.5 calls the member "meta" — the
+        // export shape (§4.1) wins because it is what a reader of the file consumes.
+        "focus_meta" to "focus.config",
+        "pet_state" to "pet.state",
+        "pet_events" to "pet.events",
+        "journeys" to "journeys",
+        "journey_steps" to "journeys[].steps",
+        "affirmations" to "affirmations",
+        "albums" to "albums",
+        "album_items" to "albums[].items",
+        "capsules" to "capsules",
+        "songs" to "songs",
+        "postcards" to "postcards",
+        "lock_screen_meta" to "lockScreen",
     )
 
     private val v3Tables = listOf(
@@ -55,6 +77,14 @@ class ExportDeleteContractTest {
         "countdowns",
         "cycle_days",
         "cycle_meta",
+    )
+
+    /** The eighteen v6 phase-1 tables (A §1.3); each must be in TABLES, exported and wiped. */
+    private val phase1Tables = listOf(
+        "recipes", "meal_plans", "gifts", "watch_parties", "watch_events",
+        "focus_sessions", "focus_meta", "pet_state", "pet_events",
+        "journeys", "journey_steps", "affirmations",
+        "albums", "album_items", "capsules", "songs", "postcards", "lock_screen_meta",
     )
 
     private fun mainFile(relative: String): File {
@@ -84,13 +114,14 @@ class ExportDeleteContractTest {
     }
 
     @Test
-    fun `database version is five`() {
+    fun `database version is six`() {
         val version = Regex("""const val VERSION = (\d+)""").find(dbSource())
             ?: error("AppDb.VERSION not found")
         assertEquals(
-            "v3 = cycle tables, v4 = cycle_meta.period_end, v5 = users.avatar_uri; " +
-                "the schema must be upgraded in place, never downgraded",
-            5,
+            "v3 = cycle tables, v4 = cycle_meta.period_end, v5 = users.avatar_uri, " +
+                "v6 = the eighteen phase-1 roadmap tables; the schema must be upgraded in place, " +
+                "never downgraded",
+            6,
             version.groupValues[1].toInt(),
         )
     }
@@ -104,7 +135,7 @@ class ExportDeleteContractTest {
             tableExportKeys.keys.sorted(),
             tables.sorted(),
         )
-        assertEquals("v3 adds six tables to the ten v2 tables", 16, tables.size)
+        assertEquals("v6 adds eighteen tables to the sixteen v3 tables", 34, tables.size)
     }
 
     @Test
@@ -126,6 +157,19 @@ class ExportDeleteContractTest {
         val tables = tables().toSet()
         for (table in v3Tables) {
             assertTrue("v3 table '$table' is missing from AppDb.TABLES (wipe would orphan it)", table in tables)
+        }
+    }
+
+    @Test
+    fun `all eighteen phase 1 tables are in the wipe list`() {
+        val tables = tables().toSet()
+        assertEquals("phase 1 pins eighteen new tables", 18, phase1Tables.size)
+        assertEquals("the phase-1 list must not have duplicates", 18, phase1Tables.toSet().size)
+        for (table in phase1Tables) {
+            assertTrue(
+                "phase-1 table '$table' is missing from AppDb.TABLES (wipe would orphan it)",
+                table in tables,
+            )
         }
     }
 
@@ -155,10 +199,14 @@ class ExportDeleteContractTest {
             "cycleShared", "cycleMeta", "cycleDays", "trips", "pinnedStatus", "countdowns", "inbox",
             // Beta modules: money, chores, lists, decks, love languages, game night.
             "beta",
+            // v6 phase 1: recipes/meal plan, gift vault, watch party, co-working, pet,
+            // journeys/affirmations, albums, capsules, song of the day, postcards, lock screen.
+            "recipes", "mealPlan", "gifts", "watchParty", "focus", "pet", "journeys",
+            "affirmations", "albums", "capsules", "songs", "postcards", "lockScreen",
         )
         val actual = exportBlocks().keys
         assertEquals("export key inventory drifted: ${actual.sorted()}", expected.sorted(), actual.sorted())
-        assertEquals("export must declare 20 top-level keys", 20, actual.size)
+        assertEquals("v6 export must declare 33 top-level keys", 33, actual.size)
     }
 
     @Test
@@ -166,11 +214,31 @@ class ExportDeleteContractTest {
         val blocks = exportBlocks()
         for ((table, key) in tableExportKeys) {
             if (key.startsWith("[")) continue // documented exclusion
-            if (key == "trips[].places") {
-                assertTrue("trip_places must be nested under trips as 'places'", "trips" in blocks)
+            if (key.contains("[].")) {
+                // Nested child rows live under a parent block, like `trips[].places`.
+                val parent = key.substringBefore("[")
+                val nested = key.substringAfter("[].")
                 assertTrue(
-                    "the trips block must carry the nested 'places' array (trip_places export)",
-                    blocks.getValue("trips").contains("\"places\""),
+                    "table '$table' must be exported under parent key '$parent'; keys=${blocks.keys.sorted()}",
+                    parent in blocks,
+                )
+                assertTrue(
+                    "the '$parent' block must carry the nested '$nested' array (table '$table')",
+                    normalized(blocks.getValue(parent)).contains("\"$nested\""),
+                )
+                continue
+            }
+            if (key.contains('.')) {
+                // A sub-object of a top-level block, e.g. `focus.sessions` or `pet.state`.
+                val parent = key.substringBefore('.')
+                val nested = key.substringAfter('.')
+                assertTrue(
+                    "table '$table' must be exported under parent key '$parent'; keys=${blocks.keys.sorted()}",
+                    parent in blocks,
+                )
+                assertTrue(
+                    "the '$parent' block must carry the nested '$nested' member (table '$table')",
+                    normalized(blocks.getValue(parent)).contains("\"$nested\""),
                 )
                 continue
             }
@@ -329,6 +397,13 @@ class ExportDeleteContractTest {
             "the wipe must delete every remaining cacheDir entry",
             body.contains("cacheDir.listFiles()?.forEach { it.deleteRecursively() }"),
         )
+        // v6 phase 1: the three new app-private media directories (A §4.2).
+        for (dir in listOf("albums", "capsules", "postcards")) {
+            assertTrue(
+                "the wipe must delete filesDir/$dir recursively (MediaKind.$dir export paths)",
+                body.contains("File(filesDir, \"$dir\").deleteRecursively()"),
+            )
+        }
     }
 
     @Test

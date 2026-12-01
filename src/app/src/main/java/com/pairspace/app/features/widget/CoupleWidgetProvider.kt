@@ -12,6 +12,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.view.View
 import android.widget.RemoteViews
 import com.pairspace.app.App
 import com.pairspace.app.R
@@ -20,6 +21,9 @@ import com.pairspace.app.data.PinnedStatus
 import com.pairspace.app.domain.ChatRules
 import com.pairspace.app.domain.Days
 import com.pairspace.app.domain.Story
+import com.pairspace.app.domain.WidgetLayoutVariant
+import com.pairspace.app.domain.WidgetRedaction
+import com.pairspace.app.domain.WidgetSizeBucket
 import com.pairspace.app.features.chat.ChatActivity
 import com.pairspace.app.features.main.MainActivity
 import com.pairspace.app.features.stories.StoriesActivity
@@ -36,12 +40,16 @@ import java.time.LocalDate
  * Design rules (see REA_ANALYSIS/feature set/B_content.md §1.3):
  * * No collection-view service and no content-URI/`<provider>` image path — the only image is a
  *   small avatar bitmap produced here with `Canvas` and pushed with `setImageViewBitmap`
- *   (recycled after the update).
+ *   (recycled after the update, and **never built** while the app lock is on).
  * * All database reads run on [App]'s io executor; the receiver finishes its `goAsync()` ticket
  *   in a `finally`, so a failure can never leak the broadcast.
  * * Every row degrades on its own (`runCatching`), so a missing couple/pinned row/partner shows a
  *   readable fallback instead of an empty widget or a crash.
  * * Colours are applied from the in-app palette, so the widget follows light/dark like the app.
+ *
+ * v6 phase 1 (C §3.1–§3.7): a small host box repaints the compact text-only layout
+ * (`WidgetSizeBucket`), the lock-on surface shows neutral labels only (`WidgetRedaction`) and
+ * slot 7 is the new "Explore" deep link into [MainActivity] (`EXTRA_OPEN`).
  */
 class CoupleWidgetProvider : AppWidgetProvider() {
 
@@ -56,12 +64,26 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             app.io.execute {
                 var avatar: Bitmap? = null
                 try {
-                    val snapshot = readSnapshot(app)
-                    avatar = avatarBitmap(snapshot.partnerName, snapshot.partnerHue)
+                    val locked = runCatching { app.settings.appLockEnabled }.getOrDefault(false)
+                    val variants = targets.associateWith { variantFor(manager, it) }
+                    val snapshot = readSnapshot(app, includeUserText = !locked)
                     val palette = runCatching { ThemeManager.palette(app) }.getOrDefault(Palettes.light)
+                    // The avatar is only generated for a FULL, unlocked surface (perf + privacy).
+                    avatar = if (
+                        !locked && variants.values.any { it == WidgetLayoutVariant.FULL }
+                    ) {
+                        avatarBitmap(snapshot.partnerName, snapshot.partnerHue)
+                    } else {
+                        null
+                    }
                     targets.forEach { id ->
-                        runCatching { manager.updateAppWidget(id, buildViews(app, context, id, snapshot, palette, avatar)) }
-                            .onFailure { Logx.w("Could not update the couple widget $id", it) }
+                        val variant = variants[id] ?: WidgetLayoutVariant.FULL
+                        runCatching {
+                            manager.updateAppWidget(
+                                id,
+                                buildViews(app, context, id, snapshot, palette, avatar, locked, variant),
+                            )
+                        }.onFailure { Logx.w("Could not update the couple widget $id", it) }
                     }
                 } catch (t: Throwable) {
                     Logx.w("Couple widget update failed", t)
@@ -76,7 +98,7 @@ class CoupleWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    /** Resize: repaint only the widget whose options changed (RemoteViews scale to the new box). */
+    /** Resize: repaint only the widget whose options changed (and switch size bucket). */
     override fun onAppWidgetOptionsChanged(
         context: Context,
         manager: AppWidgetManager,
@@ -90,10 +112,21 @@ class CoupleWidgetProvider : AppWidgetProvider() {
                 var avatar: Bitmap? = null
                 try {
                     if (appWidgetId !in managedIds(context, manager)) return@execute
-                    val snapshot = readSnapshot(app)
-                    avatar = avatarBitmap(snapshot.partnerName, snapshot.partnerHue)
+                    val locked = runCatching { app.settings.appLockEnabled }.getOrDefault(false)
+                    val variant = variantFor(manager, appWidgetId)
+                    val snapshot = readSnapshot(app, includeUserText = !locked)
                     val palette = runCatching { ThemeManager.palette(app) }.getOrDefault(Palettes.light)
-                    manager.updateAppWidget(appWidgetId, buildViews(app, context, appWidgetId, snapshot, palette, avatar))
+                    avatar = if (
+                        !locked && variant == WidgetLayoutVariant.FULL
+                    ) {
+                        avatarBitmap(snapshot.partnerName, snapshot.partnerHue)
+                    } else {
+                        null
+                    }
+                    manager.updateAppWidget(
+                        appWidgetId,
+                        buildViews(app, context, appWidgetId, snapshot, palette, avatar, locked, variant),
+                    )
                 } catch (t: Throwable) {
                     Logx.w("Couple widget resize failed", t)
                 } finally {
@@ -124,8 +157,17 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             cancelPending(context, id, SLOT_STATUS, statusIntent(context))
             cancelPending(context, id, SLOT_SINCE, timersIntent(context))
             cancelPending(context, id, SLOT_PARTNER, chatIntent(context))
+            cancelPending(context, id, SLOT_EXPLORE, exploreIntent(context))
         }
         Logx.d("Couple widget removed: ${appWidgetIds.joinToString()}")
+    }
+
+    /** Small host box → compact, text-only layout; missing options mean FULL (pre-v6 behaviour). */
+    private fun variantFor(manager: AppWidgetManager, appWidgetId: Int): WidgetLayoutVariant {
+        val options = runCatching { manager.getAppWidgetOptions(appWidgetId) }.getOrNull()
+        val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
+        val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0
+        return WidgetSizeBucket.variantFor(width, height)
     }
 
     // ----------------------------------------------------------------- data snapshot
@@ -134,6 +176,10 @@ class CoupleWidgetProvider : AppWidgetProvider() {
      * Everything the widget renders, read once per broadcast on the io executor.
      * [updateText] prefers the pinned status, then a partner story, then the last message from
      * the partner (the demo backend only writes partner-authored messages, see B_content §1.4.4).
+     *
+     * [includeUserText] is false while the app lock is on: no pinned/story/message prose is even
+     * decrypted for the neutral surface. `pinnedPresent` lets the locked layout keep the zone
+     * visible without reading its text.
      */
     private data class Snapshot(
         val bound: Boolean,
@@ -143,21 +189,25 @@ class CoupleWidgetProvider : AppWidgetProvider() {
         val anniversary: LocalDate?,
         val updateText: String?,
         val pinned: PinnedStatus?,
+        val pinnedPresent: Boolean,
     )
 
-    private fun readSnapshot(app: App): Snapshot {
+    private fun readSnapshot(app: App, includeUserText: Boolean): Snapshot {
         val repos = app.repos
         val couple = runCatching { repos.currentCouple() }.getOrNull()
         val partner = couple?.partner
         val days = runCatching { repos.daysTogether(couple) }.getOrNull()
-        val pinned = runCatching { repos.pinnedStatus() }.getOrNull()
-        val partnerStory = runCatching {
+        val pinned = if (includeUserText) runCatching { repos.pinnedStatus() }.getOrNull() else null
+        val pinnedPresent = runCatching { repos.pins.exists() }.getOrDefault(false)
+        val partnerStory = if (!includeUserText) null else runCatching {
             if (partner == null) null
             else repos.activeStories().firstOrNull { it.authorId == partner.id }
         }.getOrNull()
-        val lastMessage = runCatching {
+        val lastMessage = if (!includeUserText) null else runCatching {
             if (couple == null || partner == null) null
-            else repos.messages.thread(couple.id).lastOrNull { it.senderId == partner.id && it.kind != com.pairspace.app.domain.MessageKind.SYSTEM }
+            else repos.messages.thread(couple.id).lastOrNull {
+                it.senderId == partner.id && it.kind != com.pairspace.app.domain.MessageKind.SYSTEM
+            }
         }.getOrNull()
         val update = pinned?.text
             ?: partnerStory?.let { storyText(it) }
@@ -170,6 +220,7 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             anniversary = couple?.anniversary,
             updateText = update?.takeIf { it.isNotBlank() },
             pinned = pinned,
+            pinnedPresent = pinnedPresent,
         )
     }
 
@@ -185,7 +236,20 @@ class CoupleWidgetProvider : AppWidgetProvider() {
         snapshot: Snapshot,
         palette: Palette,
         avatar: Bitmap?,
+        locked: Boolean,
+        variant: WidgetLayoutVariant,
     ): RemoteViews {
+        val compact = variant == WidgetLayoutVariant.COMPACT
+        val privateLabel = context.getString(R.string.widget_private)
+        val dayLabel = when {
+            locked -> privateLabel
+            snapshot.days == null -> context.getString(R.string.widget_days_none)
+            // I-M2: day 1 is "1 day", not "1 days".
+            snapshot.days == 1L -> context.getString(R.string.widget_days_format_one, snapshot.days)
+            else -> context.getString(R.string.widget_days_format, snapshot.days)
+        }
+        if (compact) return buildCompact(context, id, palette, dayLabel, locked, privateLabel)
+
         val views = RemoteViews(context.packageName, R.layout.widget_couple)
 
         // Palette-driven colours (equivalent to a values-night override, without one).
@@ -199,56 +263,72 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             views.setInt(action, "setBackgroundColor", palette.surfaceAlt)
             views.setInt(action, "setTextColor", palette.primaryDark)
         }
+        views.setTextViewText(R.id.widget_action_explore, EXPLORE_LABEL)
 
-        val days = snapshot.days
-        views.setTextViewText(
-            R.id.widget_days,
-            when {
-                days == null -> context.getString(R.string.widget_days_none)
-                // I-M2: day 1 is "1 day", not "1 days".
-                days == 1L -> context.getString(R.string.widget_days_format_one, days)
-                else -> context.getString(R.string.widget_days_format, days)
-            },
-        )
+        views.setTextViewText(R.id.widget_days, dayLabel)
+        // C §3.4: the "since" row falls back to the neutral title while the lock is on.
         views.setTextViewText(
             R.id.widget_since,
-            when {
-                snapshot.anniversary == null -> context.getString(R.string.widget_since_missing)
-                else -> context.getString(R.string.widget_since_short, Days.formatSince(snapshot.anniversary))
+            if (locked) {
+                LOCKED_TITLE
+            } else if (snapshot.anniversary == null) {
+                context.getString(R.string.widget_since_missing)
+            } else {
+                context.getString(R.string.widget_since_short, Days.formatSince(snapshot.anniversary))
             },
         )
+        // The status row never carries the nickname on the locked surface.
+        val statusText = if (snapshot.bound && snapshot.partnerName != null) {
+            context.getString(R.string.widget_couple_connected, snapshot.partnerName)
+        } else {
+            context.getString(R.string.widget_none)
+        }
         views.setTextViewText(
             R.id.widget_status,
-            if (snapshot.bound && snapshot.partnerName != null) {
-                context.getString(R.string.widget_couple_connected, snapshot.partnerName)
-            } else {
-                context.getString(R.string.widget_none)
-            },
+            WidgetRedaction.forZone(
+                locked = locked,
+                compact = false,
+                userText = statusText,
+                fallback = context.getString(R.string.widget_none),
+                privateLabel = LOCKED_TITLE,
+                lockedLabel = LOCKED_TITLE,
+            ),
         )
         // H-4: with the app lock on, the widget must not leak user-authored text (pinned status,
         // partner story or the last partner message) on the home/lock screen.
-        val locked = runCatching { app.settings.appLockEnabled }.getOrDefault(false)
-        val privateText = context.getString(R.string.widget_private)
         views.setTextViewText(
             R.id.widget_update,
-            if (locked) privateText else snapshot.updateText ?: context.getString(R.string.widget_couple_update_none),
+            WidgetRedaction.forZone(
+                locked = locked,
+                compact = false,
+                userText = snapshot.updateText,
+                fallback = context.getString(R.string.widget_couple_update_none),
+                privateLabel = privateLabel,
+                lockedLabel = privateLabel,
+            ),
         )
 
         val pinned = snapshot.pinned
-        if (pinned != null && pinned.text.isNotBlank()) {
-            views.setViewVisibility(R.id.widget_pinned, android.view.View.VISIBLE)
-            views.setTextViewText(
-                R.id.widget_pinned,
-                if (locked) privateText else context.getString(R.string.widget_couple_pinned, pinned.text),
-            )
-        } else {
-            views.setViewVisibility(R.id.widget_pinned, android.view.View.GONE)
+        when {
+            !locked && pinned != null && pinned.text.isNotBlank() -> {
+                views.setViewVisibility(R.id.widget_pinned, View.VISIBLE)
+                views.setTextViewText(
+                    R.id.widget_pinned,
+                    context.getString(R.string.widget_couple_pinned, pinned.text),
+                )
+            }
+            locked && snapshot.pinnedPresent -> {
+                // The zone stays but only the neutral label is painted: no text is decrypted.
+                views.setViewVisibility(R.id.widget_pinned, View.VISIBLE)
+                views.setTextViewText(R.id.widget_pinned, privateLabel)
+            }
+            else -> views.setViewVisibility(R.id.widget_pinned, View.GONE)
         }
 
-        if (avatar != null) {
+        if (avatar != null && WidgetRedaction.showsAvatar(locked, compact)) {
             views.setImageViewBitmap(R.id.widget_partner_avatar, avatar)
         } else {
-            views.setViewVisibility(R.id.widget_partner_avatar, android.view.View.GONE)
+            views.setViewVisibility(R.id.widget_partner_avatar, View.GONE)
         }
 
         // One PendingIntent per zone. Request codes are provider-unique: this provider owns
@@ -267,6 +347,10 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             R.id.widget_action_status,
             pending(context, id, SLOT_STATUS, statusIntent(context)),
         )
+        views.setOnClickPendingIntent(
+            R.id.widget_action_explore,
+            pending(context, id, SLOT_EXPLORE, exploreIntent(context)),
+        )
         views.setOnClickPendingIntent(R.id.widget_status, pending(context, id, SLOT_STATUS, statusIntent(context)))
         views.setOnClickPendingIntent(R.id.widget_update, pending(context, id, SLOT_STATUS, statusIntent(context)))
         views.setOnClickPendingIntent(R.id.widget_pinned, pending(context, id, SLOT_STATUS, statusIntent(context)))
@@ -275,6 +359,27 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             pending(context, id, SLOT_PARTNER, chatIntent(context)),
         )
         return views
+    }
+
+    /** Two neutral text rows, no avatar, no user text; the whole box opens the app. */
+    private fun buildCompact(
+        context: Context,
+        id: Int,
+        palette: Palette,
+        dayLabel: String,
+        locked: Boolean,
+        privateLabel: String,
+    ): RemoteViews {
+        val primary = if (locked) LOCKED_TITLE else dayLabel
+        val secondary = if (locked) privateLabel else context.getString(R.string.home_days_together)
+        return RemoteViews(context.packageName, R.layout.widget_couple_compact).apply {
+            setTextViewText(R.id.widget_compact_primary, primary)
+            setTextViewText(R.id.widget_compact_secondary, secondary)
+            setInt(R.id.widget_compact_root, "setBackgroundColor", palette.surfaceAlt)
+            setInt(R.id.widget_compact_primary, "setTextColor", palette.primary)
+            setInt(R.id.widget_compact_secondary, "setTextColor", palette.inkFaint)
+            setOnClickPendingIntent(R.id.widget_compact_root, pending(context, id, SLOT_HOME, homeIntent(context)))
+        }
     }
 
     // ---------------------------------------------------------------- deep-link contract
@@ -288,6 +393,17 @@ class CoupleWidgetProvider : AppWidgetProvider() {
         Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_CHECKIN)
+        }
+
+    /**
+     * Slot 7: the "Explore" hub. The value is the same one `MainActivity.OPEN_EXPLORE` will
+     * publish in the screen-handoff change; the widget owns the literal only until that constant
+     * lands (it cannot reference a constant that does not exist yet).
+     */
+    private fun exploreIntent(context: Context): Intent =
+        Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_OPEN, OPEN_EXPLORE)
         }
 
     private fun statusIntent(context: Context): Intent =
@@ -386,6 +502,21 @@ class CoupleWidgetProvider : AppWidgetProvider() {
         private const val SLOT_SINCE = 5
         private const val SLOT_PARTNER = 6
 
+        /** Slot 7: the roadmap hub ("Explore"). The last free code in this provider's half. */
+        private const val SLOT_EXPLORE = 7
+
+        /**
+         * Handoff constants. `widget_action_explore` / `widget_locked_title` are UI-owned string
+         * resources (strings.xml is not part of the data-foundation change), so the widget keeps
+         * the copy local until those resources land:
+         *  * `EXPLORE_LABEL` → `@string/widget_action_explore` ("Explore");
+         *  * `LOCKED_TITLE` → `@string/widget_locked_title` ("Your space").
+         * `OPEN_EXPLORE` → `MainActivity.OPEN_EXPLORE` once that constant exists.
+         */
+        private const val OPEN_EXPLORE = "open_explore"
+        private const val EXPLORE_LABEL = "Explore"
+        private const val LOCKED_TITLE = "Your space"
+
         /** Request code for one zone of one widget instance (provider-unique). */
         private fun requestCode(widgetId: Int, slot: Int): Int =
             widgetId * SLOTS_PER_WIDGET + PROVIDER_SLOT_OFFSET + slot
@@ -395,6 +526,7 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             R.id.widget_action_story,
             R.id.widget_action_checkin,
             R.id.widget_action_status,
+            R.id.widget_action_explore,
         )
 
         /** Fixed dark ink for the light pastel disc (Q-13 feature set with `Ui.avatar`). */
@@ -427,6 +559,3 @@ class CoupleWidgetProvider : AppWidgetProvider() {
         }
     }
 }
-
-
-

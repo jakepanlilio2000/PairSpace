@@ -156,5 +156,22 @@
             android:textColor="@color/widget_primary"
             android:background="@color/widget_surface"
             android:text="@string/widget_action_status" />
+
+        <!-- Slot 7: opens MainActivity with EXTRA_OPEN=open_explore (the hub route is consumed
+             by MainActivity; the label is resolved by the provider at update time). -->
+        <TextView
+            android:id="@+id/widget_action_explore"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:padding="4dp"
+            android:textSize="11sp"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="@color/widget_primary"
+            android:background="@color/widget_surface"
+            android:text="" />
     </LinearLayout>
 </LinearLayout>
