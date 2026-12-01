@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.location
 
 import android.Manifest
@@ -259,5 +260,6 @@ class ActivityTracker(context: Context) {
         private const val SIMULATED_REFRESH_MS = 15_000L
     }
 }
+
 
 

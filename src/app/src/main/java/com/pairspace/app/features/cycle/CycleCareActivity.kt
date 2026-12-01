@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.cycle
 
 import android.os.Bundle
@@ -148,5 +149,6 @@ class CycleCareActivity : BaseActivity() {
         }
     }
 }
+
 
 

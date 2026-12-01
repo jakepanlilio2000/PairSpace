@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.domain
 
 import java.time.LocalDate
@@ -108,5 +109,6 @@ object TimerFormat {
     private fun unit(value: Long, singular: String): String =
         if (value == 1L) "1 $singular" else "$value ${singular}s"
 }
+
 
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.notify
 
 import android.app.AlarmManager
@@ -105,4 +106,5 @@ object CheckInReminders {
         return target.atZone(zone).toInstant().toEpochMilli()
     }
 }
+
 

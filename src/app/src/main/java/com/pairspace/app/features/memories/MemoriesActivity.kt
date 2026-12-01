@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.memories
 
 import android.content.Intent
@@ -154,5 +155,6 @@ class MemoriesActivity : BaseActivity() {
         return card
     }
 }
+
 
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import org.junit.Assert.assertEquals
@@ -218,5 +219,6 @@ class NoTrackingSdkTest {
             ?: error("Cannot find src/test/java from working dir $workingDir")
     }
 }
+
 
 

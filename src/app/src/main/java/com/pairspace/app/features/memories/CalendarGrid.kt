@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.memories
 
 import com.pairspace.app.domain.Memory
@@ -122,5 +123,6 @@ object CalendarGrid {
     fun hasEntries(cells: List<Cell>): Boolean =
         cells.any { it.date != null && (it.memoryCount > 0 || it.storyCount > 0) }
 }
+
 
 

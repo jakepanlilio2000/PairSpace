@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import org.junit.Assert.assertEquals
@@ -339,5 +340,6 @@ class ExportDeleteContractTest {
         assertTrue("clearAll() must clear the whole prefs file", settings.contains("fun clearAll() { prefs.edit().clear().apply() }"))
     }
 }
+
 
 

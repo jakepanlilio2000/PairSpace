@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.core
 
 /**
@@ -96,4 +97,5 @@ object Validation {
         return value.takeIf { longitudeInRange(it) }
     }
 }
+
 

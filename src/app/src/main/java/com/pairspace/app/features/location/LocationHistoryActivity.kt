@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.location
 
 import android.os.Bundle
@@ -78,4 +79,5 @@ class LocationHistoryActivity : BaseActivity() {
         }
     }
 }
+
 

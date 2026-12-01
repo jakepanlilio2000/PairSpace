@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.security
 
 import android.app.Activity
@@ -518,5 +519,6 @@ object AppLock {
 
     private fun nowMs(): Long = System.currentTimeMillis()
 }
+
 
 

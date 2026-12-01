@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import com.pairspace.app.domain.ActivityKind
@@ -104,5 +105,6 @@ class ActivityLabelTest {
         assertEquals("no speed must never look like Resting", "Unknown", ActivityLabel.label(ActivityLabel.fromSpeed(null)))
     }
 }
+
 
 

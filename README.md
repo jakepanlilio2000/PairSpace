@@ -194,3 +194,19 @@ unless release signing credentials are supplied through the environment.
 Early, actively developed. Version `1.0.0`; roadmap items above are not implemented. No license
 file is published yet — until one is added, the source is all rights reserved.
 
+
+## License
+
+PairSpace is released under the **Apache License 2.0**. You may use, modify and
+redistribute it, including commercially, provided you keep the license and NOTICE
+notices. The license includes an explicit patent grant and does not grant rights
+to the "PairSpace" name or logo, so redistributions that change the product must
+use their own name and icon. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+## Provenance
+
+PairSpace is an independent, clean-room implementation. It contains no
+third-party application code, assets or binaries: every screen, data model and
+algorithm in this repository was written for this project, and all artwork is
+original or generated. Product names used in comparisons remain the trademarks
+of their respective owners; the comparison is nominative only.

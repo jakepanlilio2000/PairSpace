@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.main
 
 import android.content.Intent
@@ -1440,6 +1441,7 @@ class MainActivity : BaseActivity() {
         const val OPEN_CHECKIN = "open_checkin"
     }
 }
+
 
 
 

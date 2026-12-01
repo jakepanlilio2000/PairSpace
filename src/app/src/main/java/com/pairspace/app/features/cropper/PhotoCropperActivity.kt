@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.cropper
 
 import android.app.Activity
@@ -376,5 +377,6 @@ class PhotoCropperActivity : BaseActivity() {
         }
     }
 }
+
 
 

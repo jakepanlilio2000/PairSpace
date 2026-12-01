@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.core
 
 import java.security.SecureRandom
@@ -45,4 +46,5 @@ object Crypto {
         return diff == 0
     }
 }
+
 

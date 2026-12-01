@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.onboarding
 
 import android.app.DatePickerDialog
@@ -176,4 +177,5 @@ class ProfileSetupActivity : BaseActivity() {
         ).show()
     }
 }
+
 

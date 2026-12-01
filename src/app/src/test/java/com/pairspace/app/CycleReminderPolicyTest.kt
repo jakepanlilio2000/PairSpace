@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import com.pairspace.app.domain.CycleMath
@@ -329,4 +330,5 @@ class CycleReminderPolicyTest {
         assertTrue(CycleReminderPolicy.bodyPeriodSoon() != CycleReminderPolicy.bodyPeriodStarted())
     }
 }
+
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.timers
 
 import android.app.DatePickerDialog
@@ -385,5 +386,6 @@ class TimersActivity : BaseActivity() {
             }
     }
 }
+
 
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.cycle
 
 import android.app.DatePickerDialog
@@ -628,5 +629,6 @@ class CycleTrackerActivity : BaseActivity() {
         const val DISABLED_ALPHA = 0.35f
     }
 }
+
 
 

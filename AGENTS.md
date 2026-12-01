@@ -46,3 +46,8 @@ privacy-preserving. This file is short on purpose; the detail lives in
    Roadmap items in PROJECT_INDEX §6 are not implemented — never describe them as shipped or add
    navigation entries for files that do not exist.
 
+
+8. **Licensing.** The project is Apache-2.0 (`LICENSE`, attribution in `NOTICE`).
+   Every new Kotlin file starts with `// SPDX-License-Identifier: Apache-2.0`.
+   Do not add a dependency or bundled asset whose license is incompatible with
+   Apache-2.0, and record any new third-party attribution in `NOTICE`.

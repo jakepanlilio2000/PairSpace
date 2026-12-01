@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import com.pairspace.app.features.cropper.CropMath
@@ -244,5 +245,6 @@ class CropMathTest {
         assertEquals(CropMath.MIN_ZOOM, CropMath.minimumZoom(400, 200, viewWidth, viewHeight, FloatRect(0f, 0f, 0f, 0f)), 0f)
     }
 }
+
 
 

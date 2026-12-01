@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.memories
 
 import android.app.Activity
@@ -344,5 +345,6 @@ class AddMemoryActivity : BaseActivity() {
             }
     }
 }
+
 
 

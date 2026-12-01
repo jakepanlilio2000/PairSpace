@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.cropper
 
 import android.annotation.SuppressLint
@@ -252,4 +253,5 @@ class CropView(context: Context, palette: Palette) : View(context) {
         }
     }
 }
+
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.core
 
 import android.util.Log
@@ -103,4 +104,5 @@ object TimeFmt {
         }
     }
 }
+
 

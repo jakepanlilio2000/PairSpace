@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.love
 
 import android.os.Bundle
@@ -618,5 +619,6 @@ class LoveMapActivity : BaseActivity() {
         )
     }
 }
+
 
 

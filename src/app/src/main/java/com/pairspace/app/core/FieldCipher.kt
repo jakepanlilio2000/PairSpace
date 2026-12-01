@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.core
 
 /**
@@ -23,4 +24,5 @@ object FieldCipher {
 
     fun isEncrypted(stored: String): Boolean = TokenCipher.isEncrypted(stored)
 }
+
 

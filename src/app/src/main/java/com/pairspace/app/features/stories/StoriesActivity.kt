@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.stories
 
 import android.content.Intent
@@ -426,5 +427,6 @@ object StoryPalettes {
 
     fun count(): Int = backgrounds.size
 }
+
 
 

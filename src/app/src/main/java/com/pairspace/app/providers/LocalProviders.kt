@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.providers
 
 import android.graphics.Bitmap
@@ -394,5 +395,6 @@ class TileDiskCache(
         private val HEX = "0123456789abcdef".toCharArray()
     }
 }
+
 
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.ui
 
 import android.graphics.Canvas
@@ -162,6 +163,7 @@ object Colorful {
     private fun Palette.ifDark(dark: Int, light: Int): Int = if (isDark) dark else light
     
 }
+
 
 
 

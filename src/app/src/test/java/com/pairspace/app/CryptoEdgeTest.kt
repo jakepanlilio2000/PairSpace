@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import com.pairspace.app.core.Crypto
@@ -89,4 +90,5 @@ class CryptoEdgeTest {
         assertFalse(Crypto.verifyPassword(password.dropLast(1), stored))
     }
 }
+
 

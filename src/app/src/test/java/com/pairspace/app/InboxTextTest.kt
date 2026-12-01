@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import com.pairspace.app.domain.InboxText
@@ -23,4 +24,5 @@ class InboxTextTest {
         assertEquals("", InboxText.forDisplay("PLACE:abc;USER:def").trim())
     }
 }
+
 

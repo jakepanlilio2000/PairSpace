@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.ui
 
 import android.app.Activity
@@ -278,6 +279,7 @@ abstract class BaseActivity : Activity() {
 
     protected fun backendIsRemote(): Boolean = settings.backendMode == BackendMode.REMOTE
 }
+
 
 
 

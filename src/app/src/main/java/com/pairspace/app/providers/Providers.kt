@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.providers
 
 import com.pairspace.app.core.Outcome
@@ -55,4 +56,5 @@ interface Notifier {
     fun placeAlert(placeName: String, body: String)
     fun checkInReminder()
 }
+
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.domain
 
 /**
@@ -71,5 +72,6 @@ object ActivityLabel {
         return runCatching { ActivityKind.valueOf(value.uppercase()) }.getOrDefault(ActivityKind.UNKNOWN)
     }
 }
+
 
 

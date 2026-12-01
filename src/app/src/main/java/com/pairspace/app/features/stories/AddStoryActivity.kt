@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.stories
 
 import android.app.Activity
@@ -327,5 +328,6 @@ class AddStoryActivity : BaseActivity() {
         const val MAX_PHOTO_BYTES = 15 * 1024 * 1024
     }
 }
+
 
 

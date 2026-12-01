@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.domain
 
 import java.time.LocalDate
@@ -231,5 +232,6 @@ object CycleMath {
         return DEFAULT_PERIOD_LENGTH.coerceIn(1, cycle - 1)
     }
 }
+
 
 

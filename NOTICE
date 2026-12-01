@@ -1,0 +1,26 @@
+PairSpace
+Copyright 2026 PairSpace contributors
+
+PairSpace is an independent, clean-room implementation of a private, local-first
+couples application. It contains no third-party application code, assets or
+binaries, and it is not affiliated with, endorsed by, or sponsored by any
+third-party product it may be compared to. Product and company names mentioned
+in documentation remain the trademarks of their respective owners.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Bundled or referenced third-party components
+--------------------------------------------
+* Gradle wrapper and Gradle distribution (Gradle 9.6.0)
+  License: Apache License 2.0
+  https://gradle.org
+* JUnit 4.13.2 (test scope only; not part of the application binary)
+  License: Eclipse Public License 1.0
+  https://junit.org
+* Android SDK platform and build tools (referenced, not redistributed)
+  License: Android SDK License terms
+  https://developer.android.com
+
+The "PairSpace" name and logo are project identifiers. The Apache License 2.0
+does not grant permission to use them; redistributions that change the product
+must use their own name and icon.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import com.pairspace.app.data.AppLockGrace
@@ -226,4 +227,5 @@ class SecurityFixContractTest {
         assertTrue("L-5: the inbox insert must run on App.io", guard.contains("app.io.execute"))
     }
 }
+
 

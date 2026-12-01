@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.data
 
 import android.content.ContentValues
@@ -1093,5 +1094,6 @@ class CycleDao(private val db: AppDb) {
         const val SYMPTOM_SEPARATOR = "\n"
     }
 }
+
 
 

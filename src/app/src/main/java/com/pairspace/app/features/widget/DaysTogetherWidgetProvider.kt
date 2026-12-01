@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.widget
 
 import android.app.PendingIntent
@@ -213,5 +214,6 @@ class DaysTogetherWidgetProvider : AppWidgetProvider() {
         }
     }
 }
+
 
 

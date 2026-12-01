@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.settings
 
 import android.content.Intent
@@ -360,5 +361,6 @@ class SettingsActivity : BaseActivity() {
         return row
     }
 }
+
 
 

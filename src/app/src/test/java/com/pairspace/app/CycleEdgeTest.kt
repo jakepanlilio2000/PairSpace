@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import com.pairspace.app.domain.CycleMath
@@ -311,5 +312,6 @@ class CycleEdgeTest {
         assertTrue("shared copy must say what the partner sees: $shared", shared.contains("partner"))
     }
 }
+
 
 

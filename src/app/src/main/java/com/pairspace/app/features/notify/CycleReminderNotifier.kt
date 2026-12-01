@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.notify
 
 import android.Manifest
@@ -94,4 +95,5 @@ object CycleReminderNotifier {
         }
     }
 }
+
 

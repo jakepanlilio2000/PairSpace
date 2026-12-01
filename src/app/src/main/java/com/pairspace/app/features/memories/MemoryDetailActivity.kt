@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.memories
 
 import android.os.Bundle
@@ -179,4 +180,5 @@ class MemoryDetailActivity : BaseActivity() {
         const val EXTRA_MEMORY_ID = "memoryId"
     }
 }
+
 

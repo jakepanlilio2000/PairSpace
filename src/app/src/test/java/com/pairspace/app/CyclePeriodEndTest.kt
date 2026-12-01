@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import com.pairspace.app.domain.CycleMath
@@ -353,4 +354,5 @@ class CyclePeriodEndTest {
         assertNotNull(body.takeIf { it.contains("cycle.saveMeta(saved)") })
     }
 }
+
 

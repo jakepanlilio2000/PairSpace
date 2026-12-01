@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.ui
 
 import android.content.Context
@@ -692,5 +693,6 @@ class MapCanvas @JvmOverloads constructor(
         }
     }
 }
+
 
 

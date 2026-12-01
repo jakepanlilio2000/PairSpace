@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.location
 
 import android.os.Handler
@@ -93,4 +94,5 @@ class LiveTravel(
         const val DEFAULT_INTERVAL_MS = 10_000L
     }
 }
+
 

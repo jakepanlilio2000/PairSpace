@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.data
 
 import com.pairspace.app.core.Clock
@@ -983,5 +984,6 @@ class Repositories(
         const val STORY_RETENTION_MS = 365L * 24L * 60L * 60L * 1_000L
     }
 }
+
 
 

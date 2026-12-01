@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.settings
 
 import android.os.Bundle
@@ -179,5 +180,6 @@ class ProviderSettingsActivity : BaseActivity() {
         setContentView(ui.scroll(page))
     }
 }
+
 
 

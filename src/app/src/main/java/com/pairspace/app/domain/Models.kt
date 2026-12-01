@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.domain
 
 import java.time.LocalDate
@@ -122,4 +123,5 @@ data class InboxItem(
     val createdAt: Long = 0L,
     val read: Boolean = false,
 )
+
 

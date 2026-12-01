@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.security
 
 import android.content.Intent
@@ -140,5 +141,6 @@ class AppLockActivity : BaseActivity() {
         super.onActivityResult(requestCode, resultCode, data)
     }
 }
+
 
 

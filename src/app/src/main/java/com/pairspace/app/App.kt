@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import android.app.Application
@@ -120,6 +121,7 @@ class App : Application() {
             private set
     }
 }
+
 
 
 

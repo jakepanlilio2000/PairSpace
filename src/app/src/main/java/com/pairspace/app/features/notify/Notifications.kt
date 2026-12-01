@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.notify
 
 import android.app.Notification
@@ -74,4 +75,5 @@ class LocalNotifier(private val context: Context) : Notifier {
         private const val CHANNEL_CHECKIN = "checkin"
     }
 }
+
 

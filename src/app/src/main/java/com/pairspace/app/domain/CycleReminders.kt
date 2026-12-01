@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.domain
 
 import java.time.LocalDate
@@ -101,5 +102,6 @@ object CycleReminderPolicy {
     fun bodyPeriodStarted(): String =
         "Your period is predicted to start today. " + CycleMath.careTip(CyclePhase.MENSTRUAL)
 }
+
 
 

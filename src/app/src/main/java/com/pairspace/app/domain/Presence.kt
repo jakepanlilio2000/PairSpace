@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.domain
 
 import com.pairspace.app.core.Validation
@@ -203,4 +204,5 @@ object PresenceSimulator {
 
     private fun hash(seed: String): Long = seed.hashCode().toLong()
 }
+
 

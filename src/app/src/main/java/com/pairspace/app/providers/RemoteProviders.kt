@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.providers
 
 import com.pairspace.app.core.Clock
@@ -251,5 +252,6 @@ class OpenMeteoWeatherProvider(private val clock: Clock) : WeatherProvider {
         else -> "Weather"
     }
 }
+
 
 

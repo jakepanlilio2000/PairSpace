@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.ui
 
 import android.graphics.Bitmap
@@ -37,4 +38,5 @@ object ImageDecode {
         BitmapFactory.decodeFile(path, options)
     }.getOrNull()
 }
+
 

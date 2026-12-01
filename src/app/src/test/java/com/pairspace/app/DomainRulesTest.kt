@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import com.pairspace.app.domain.ChatRules
@@ -155,5 +156,6 @@ class DomainRulesTest {
         assertEquals("Good question. What made you think of it?", LocalPartnerBrain.reply("Are you home?", "Ari"))
     }
 }
+
 
 

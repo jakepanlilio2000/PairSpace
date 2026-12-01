@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.location
 
 import android.Manifest
@@ -411,4 +412,5 @@ class LocationServicesActivity : BaseActivity() {
         private const val FIX_TIMEOUT_MS = 15_000L
     }
 }
+
 

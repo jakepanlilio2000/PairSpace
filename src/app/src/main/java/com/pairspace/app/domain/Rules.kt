@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.domain
 
 import com.pairspace.app.core.TimeFmt
@@ -197,4 +198,5 @@ object InboxText {
 
     fun forDisplay(body: String): String = body.replace(MARKER, "").trim()
 }
+
 

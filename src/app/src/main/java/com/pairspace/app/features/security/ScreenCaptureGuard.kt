@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.security
 
 import android.app.Activity
@@ -118,4 +119,5 @@ object ScreenCaptureGuard {
         }.onFailure { Logx.w("Could not schedule the screenshot notice", it) }
     }
 }
+
 

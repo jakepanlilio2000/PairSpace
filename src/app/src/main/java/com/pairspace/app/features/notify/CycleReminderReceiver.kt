@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.notify
 
 import android.content.BroadcastReceiver
@@ -76,5 +77,6 @@ class CycleReminderReceiver : BroadcastReceiver() {
         const val TAG = "CycleReminder"
     }
 }
+
 
 

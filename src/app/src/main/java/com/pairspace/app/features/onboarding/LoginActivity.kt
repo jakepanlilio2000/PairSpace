@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.onboarding
 
 import android.content.Intent
@@ -78,4 +79,5 @@ class LoginActivity : BaseActivity() {
         setContentView(ui.scroll(content))
     }
 }
+
 

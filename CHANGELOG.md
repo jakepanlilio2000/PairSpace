@@ -82,3 +82,9 @@ version numbers follow `MAJOR.MINOR.PATCH`.
   can show past days; they are removed by the retention purge or by delete-all.
 - **Widget verification.** Widgets are covered by manifest and route contracts and by manual device
   checks; the emulator used during development cannot add app widgets.
+
+## [1.0.1] - Documentation and licensing
+
+- Added the Apache License 2.0 (`LICENSE`) with `NOTICE` attribution.
+- Added SPDX license identifiers to all Kotlin sources.
+- Documented licensing, trademark and clean-room provenance in the README.

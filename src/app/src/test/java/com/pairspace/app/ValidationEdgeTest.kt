@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import com.pairspace.app.core.Validation
@@ -231,4 +232,5 @@ class ValidationEdgeTest {
         assertEquals(raw, String.format("%.4f", parsed))
     }
 }
+
 

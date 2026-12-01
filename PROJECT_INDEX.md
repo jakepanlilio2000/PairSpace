@@ -167,3 +167,10 @@ night, question decks and love languages, conflict-repair journeys, shared album
 song of the day, voice and video postcards, remote two-device sync, and lock-screen widgets. Each
 would need its own schema, UI and export/delete registration following §5.
 
+
+## 8. Licensing
+
+Apache License 2.0 (`LICENSE`). Third-party attribution lives in `NOTICE`.
+Every Kotlin source file starts with `// SPDX-License-Identifier: Apache-2.0`;
+new files must carry the same header. The license grants no rights to the
+"PairSpace" name or logo — forks must rename the product.

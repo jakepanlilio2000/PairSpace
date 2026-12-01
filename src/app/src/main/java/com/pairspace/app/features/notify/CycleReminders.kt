@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.notify
 
 import android.app.AlarmManager
@@ -100,5 +101,6 @@ object CycleReminders {
 
     private const val TAG = "CycleReminder"
 }
+
 
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.location
 
 import android.content.Context
@@ -96,5 +97,6 @@ class MapStyleStore(context: Context, private val settings: SettingsStore) {
         private const val KEY_TEMPLATE_SATELLITE = "template_satellite"
     }
 }
+
 
 

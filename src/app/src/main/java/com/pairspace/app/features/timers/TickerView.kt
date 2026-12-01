@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.timers
 
 import android.content.Context
@@ -86,5 +87,6 @@ class TickerView @JvmOverloads constructor(
         return untilBoundary.coerceIn(50L, 1_000L)
     }
 }
+
 
 

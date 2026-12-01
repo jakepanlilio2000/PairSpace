@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.chat
 
 import android.graphics.drawable.GradientDrawable
@@ -347,6 +348,7 @@ class ChatActivity : BaseActivity() {
         const val PARTNER_IDLE = "Local demo partner"
     }
 }
+
 
 
 

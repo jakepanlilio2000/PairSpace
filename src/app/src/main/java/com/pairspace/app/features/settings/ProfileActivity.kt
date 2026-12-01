@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.settings
 
 import android.app.Activity
@@ -328,4 +329,5 @@ class ProfileActivity : BaseActivity() {
         const val KEY_CROP_SOURCE = "profile_state_crop_source"
     }
 }
+
 

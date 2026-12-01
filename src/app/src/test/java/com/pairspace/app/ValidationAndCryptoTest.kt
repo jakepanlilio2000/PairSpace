@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app
 
 import com.pairspace.app.core.Crypto
@@ -79,4 +80,5 @@ class ValidationAndCryptoTest {
         assertTrue(Crypto.verifyPassword("same-password", b))
     }
 }
+
 

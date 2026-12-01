@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.data
 
 import android.content.Context
@@ -186,4 +187,5 @@ class SettingsStore(context: Context) {
             get() = runCatching { com.pairspace.app.BuildConfig.DEFAULT_MAP_TILE_URL }.getOrDefault("")
     }
 }
+
 

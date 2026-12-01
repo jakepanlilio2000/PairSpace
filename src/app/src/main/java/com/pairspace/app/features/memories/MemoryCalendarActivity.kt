@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.memories
 
 import android.app.AlertDialog
@@ -561,5 +562,6 @@ class MemoryCalendarActivity : BaseActivity() {
         const val SNIPPET_MAX = 64
     }
 }
+
 
 

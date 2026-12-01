@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.features.cropper
 
 import java.util.Locale
@@ -157,5 +158,6 @@ object CropMath {
         return IntRect(left, top, width, height)
     }
 }
+
 
 
