@@ -230,3 +230,10 @@ third-party application code, assets or binaries: every screen, data model and
 algorithm in this repository was written for this project, and all artwork is
 original or generated. Product names used in comparisons remain the trademarks
 of their respective owners; the comparison is nominative only.
+
+## LAN pairing (beta)
+
+Phase 1 of serverless pairing is in `pairing/`: ECDH P-256 + HKDF + AES-GCM frames, an
+8-character invite code, a 6-digit safety code the two people compare, replay protection and
+an LWW sync merge. Transport, pairing UI and peer management are the next milestone; see
+[docs/LAN_PAIRING.md](docs/LAN_PAIRING.md).

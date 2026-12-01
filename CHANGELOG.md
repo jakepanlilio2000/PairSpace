@@ -125,3 +125,12 @@ ad-free, palette-driven, and included in export and delete-all from the first bu
 - New contracts cover expense splitting, chore rotation, shared-list rules, question decks, the
   love-language score/tank rules and the game deck; the manifest contract now pins 33 activities,
   and the export/delete contracts pin the new `beta` export key and the `pairspace_beta` wipe.
+
+### Added — LAN pairing core (beta, Phase 1)
+
+- New `pairing/` core: ECDH P-256 key agreement with on-curve validation, HKDF-SHA256,
+  AES-256-GCM sealed frames, 8-character invite codes, 6-digit SAS comparison, a 64-frame
+  replay window and a last-writer-wins sync merge with explicit conflicts (74 new JVM tests).
+- Design and threat model: [docs/LAN_PAIRING.md](docs/LAN_PAIRING.md).
+- Phase 2 (TCP transport + loopback integration test) and Phase 3 (pairing UI, peers table,
+  export/wipe, revocation) are still to come.

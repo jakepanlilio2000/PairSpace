@@ -186,3 +186,12 @@ Apache License 2.0 (`LICENSE`). Third-party attribution lives in `NOTICE`.
 Every Kotlin source file starts with `// SPDX-License-Identifier: Apache-2.0`;
 new files must carry the same header. The license grants no rights to the
 "PairSpace" name or logo — forks must rename the product.
+
+## 9. LAN pairing core (beta)
+
+`pairing/` implements Phase 1 of [docs/LAN_PAIRING.md](docs/LAN_PAIRING.md):
+`PairingCrypto` (P-256 ECDH + HKDF-SHA256 + AES-256-GCM, on-curve validation),
+`PairingCode`/`Sas` (8-char invite, 6-digit safety code), `FrameCodec` (u32 length prefix,
+64 KiB cap, AAD `1|dir|seq`), `ReplayWindow` (64-frame), `SyncMerge` (lamport/device LWW,
+tombstones, conflict surfacing). Pure JVM, 74 tests. Phase 2 adds the TCP transport and a
+loopback end-to-end test; Phase 3 adds the pairing UI, `peers` table and export/wipe wiring.
