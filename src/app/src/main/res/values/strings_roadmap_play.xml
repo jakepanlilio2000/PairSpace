@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+  Copy for the roadmap "Play" and "Connection" surfaces (docs/design/C_UI_NAV.md §4.2):
+  watch party, co-working room, virtual pet/room and conflict-repair journeys.
+
+  Every string authored by those four screens lives in this one file so the shared
+  res/values/strings.xml is not touched. Enum-derived labels that the pure engines already own
+  (WatchParty.stateLabel, PetState.moodLabel/hungerLabel/glyph) are used directly from the
+  engines instead of being duplicated here.
+-->
+<resources>
+
+    <!-- ============================================ shared play-screen copy -->
+    <string name="play_error_save">That did not save. Try again.</string>
+    <string name="play_error_load">That could not be loaded. Try again.</string>
+
+    <!-- ===================================================== watch party (F3) -->
+    <string name="watch_title">Watch party</string>
+    <string name="watch_intro">One screen, two couches. Every play, pause and reaction is kept in one local log.</string>
+    <string name="watch_local_note">LAN sync arrives with pairing. For now this log stays on this phone.</string>
+    <string name="watch_section_start">Tonight</string>
+    <string name="watch_section_timeline">Timeline</string>
+    <string name="watch_section_reactions">Reactions</string>
+    <string name="watch_empty">No watch night planned. Pick something to watch together.</string>
+    <string name="watch_title_hint">What you are watching</string>
+    <string name="watch_media_hint">Where it lives (optional)</string>
+    <string name="watch_action_start">Start a watch night</string>
+    <string name="watch_action_play">Play</string>
+    <string name="watch_action_pause">Pause</string>
+    <string name="watch_action_seek_back">Back 10 s</string>
+    <string name="watch_action_seek_forward">Forward 10 s</string>
+    <string name="watch_action_finish">Mark finished</string>
+    <string name="watch_action_reaction">Send a reaction</string>
+    <string name="watch_action_simulate_partner">Partner reacts (simulated)</string>
+    <string name="watch_started">Watch night started</string>
+    <string name="watch_finished">Watch night marked finished</string>
+    <string name="watch_live_clock">Local playback clock</string>
+    <string name="watch_state_note">%1$s · started %2$s</string>
+    <string name="watch_events_empty">No events yet. Press play to start the log.</string>
+    <string name="watch_event_create">Started</string>
+    <string name="watch_event_join">Joined</string>
+    <string name="watch_event_play">Play</string>
+    <string name="watch_event_pause">Pause</string>
+    <string name="watch_event_seek">Seek</string>
+    <string name="watch_event_reaction">Reaction</string>
+    <string name="watch_event_leave">Left</string>
+    <string name="watch_event_end">Finished</string>
+    <string name="watch_event_row">%1$s · %2$s · %3$s</string>
+    <string name="watch_reactions_you">You</string>
+    <string name="watch_reactions_partner">Partner (simulated)</string>
+    <string name="watch_reactions_local_empty">Nothing sent yet.</string>
+    <string name="watch_reactions_partner_empty">Nothing simulated yet.</string>
+    <string name="watch_ended_note">This watch night is finished. The log stays here on this phone.</string>
+    <string name="watch_start_another">Start another watch night</string>
+
+    <!-- ================================================== co-working room (F4) -->
+    <string name="cowork_title">Co-working room</string>
+    <string name="cowork_intro">Focus blocks, side by side. Quiet by design.</string>
+    <string name="cowork_ambient_kicker">Together, quietly</string>
+    <string name="cowork_section_active">Focus block</string>
+    <string name="cowork_section_today">Today</string>
+    <string name="cowork_section_note">Room note</string>
+    <string name="cowork_empty">No focus blocks yet. Start one and work alongside each other.</string>
+    <string name="cowork_action_start">Start a focus block</string>
+    <string name="cowork_action_start_break">Start a break</string>
+    <string name="cowork_action_end">End block</string>
+    <string name="cowork_phase_work">Focus</string>
+    <string name="cowork_phase_short_break">Short break</string>
+    <string name="cowork_phase_long_break">Long break</string>
+    <string name="cowork_running">In a focus block</string>
+    <string name="cowork_time_up">Time is up. End the block to record it.</string>
+    <string name="cowork_round_of">Round %1$d · %2$s</string>
+    <string name="cowork_config_work">Work minutes</string>
+    <string name="cowork_config_short">Short break minutes</string>
+    <string name="cowork_config_long">Long break minutes</string>
+    <string name="cowork_config_rounds">Rounds before a long break</string>
+    <string name="cowork_config_goal">Daily goal</string>
+    <string name="cowork_minutes">%1$d min</string>
+    <string name="cowork_rounds_value">%1$d rounds</string>
+    <string name="cowork_today_rounds">%1$d of %2$d focus rounds</string>
+    <string name="cowork_today_focus">%1$d min focused today</string>
+    <string name="cowork_goal_done">Daily goal reached</string>
+    <string name="cowork_streak_none">No streak yet</string>
+    <string name="cowork_sessions_empty">No blocks recorded today.</string>
+    <string name="cowork_session_done">Completed</string>
+    <string name="cowork_session_stopped">Stopped early</string>
+    <string name="cowork_session_row">%1$s · %2$s · %3$s</string>
+    <string name="cowork_note_hint">What you worked on (kept on this phone)</string>
+    <string name="cowork_note_attached">The note is saved with the block when you end it.</string>
+    <string name="cowork_note_latest">Last note today</string>
+    <string name="cowork_note_empty">No note saved today.</string>
+    <string name="cowork_started">Focus block started</string>
+    <string name="cowork_ended">Block recorded</string>
+    <string name="cowork_suggest">Next suggested: %1$s</string>
+
+    <plurals name="cowork_streak">
+        <item quantity="one">Streak: %1$d day</item>
+        <item quantity="other">Streak: %1$d days</item>
+    </plurals>
+    <plurals name="cowork_goal_left">
+        <item quantity="one">%1$d round to the daily goal</item>
+        <item quantity="other">%1$d rounds to the daily goal</item>
+    </plurals>
+
+    <!-- ================================================ virtual pet/room (F5) -->
+    <string name="pet_title">Our pet</string>
+    <string name="pet_intro">A small room that is ours. Every care action is kept in one log.</string>
+    <string name="pet_section_pet">Our pet</string>
+    <string name="pet_section_room">Room</string>
+    <string name="pet_section_care">Care</string>
+    <string name="pet_section_log">Care log</string>
+    <string name="pet_empty">No pet yet. Adopt one and give it a room.</string>
+    <string name="pet_empty_action">Adopt a pet</string>
+    <string name="pet_name_hint">Name your pet</string>
+    <string name="pet_adopt">Adopt</string>
+    <string name="pet_rename_title">Rename your pet</string>
+    <string name="pet_action_rename">Rename</string>
+    <string name="pet_action_feed">Feed</string>
+    <string name="pet_action_play">Play</string>
+    <string name="pet_action_rest">Rest</string>
+    <string name="pet_action_clean">Clean</string>
+    <string name="pet_action_checkin">Check in</string>
+    <string name="pet_stage">Stage: %1$s</string>
+    <string name="pet_stage_egg">Egg</string>
+    <string name="pet_stage_baby">Baby</string>
+    <string name="pet_stage_child">Child</string>
+    <string name="pet_stage_teen">Teen</string>
+    <string name="pet_stage_adult">Adult</string>
+    <string name="pet_xp_next">%1$d of %2$d XP to the next stage</string>
+    <string name="pet_xp_max">%1$d XP · fully grown</string>
+    <string name="pet_stat_hunger">Hunger</string>
+    <string name="pet_stat_mood">Mood</string>
+    <string name="pet_stat_energy">Energy</string>
+    <string name="pet_stat_value">%1$s · %2$d / 100</string>
+    <string name="pet_stat_level">Level</string>
+    <string name="pet_needs_care">Needs care. A small ritual would help.</string>
+    <string name="pet_all_good">Content and cared for.</string>
+    <string name="pet_log_empty">No care yet. Start with a feed.</string>
+    <string name="pet_log_row">%1$s · %2$s</string>
+    <string name="pet_log_feed">Feed</string>
+    <string name="pet_log_play">Play</string>
+    <string name="pet_log_rest">Rest</string>
+    <string name="pet_log_clean">Clean</string>
+    <string name="pet_log_checkin">Check in</string>
+    <string name="pet_log_ritual">Ritual</string>
+    <string name="pet_theme_cozy">Cozy</string>
+    <string name="pet_theme_night">Night</string>
+    <string name="pet_theme_garden">Garden</string>
+    <string name="pet_theme_starlight">Starlight</string>
+    <string name="pet_care_saved">Care saved</string>
+    <string name="pet_adopted">Welcome home</string>
+    <string name="pet_renamed">Name saved</string>
+    <string name="pet_theme_saved">Room theme saved</string>
+    <string name="pet_show_more">Show more</string>
+    <string name="pet_room_label">Room: %1$s</string>
+    <string name="pet_decay_note">Stats settle by elapsed hours while you are away, capped so a long break never hurts too much.</string>
+
+    <!-- ============================================= conflict-repair (F6) -->
+    <string name="repair_title">Repair a moment</string>
+    <string name="repair_intro">Four steps, no scorekeeping. Nothing here leaves this phone.</string>
+    <string name="repair_private_note">Private screen. Nothing is sent anywhere.</string>
+    <string name="repair_section_templates">Start a journey</string>
+    <string name="repair_section_active">Active journey</string>
+    <string name="repair_section_steps">Steps</string>
+    <string name="repair_section_jar">Jar of compliments</string>
+    <string name="repair_empty">Nothing to repair right now. Start a journey when a moment needs one.</string>
+    <string name="repair_group_communication">Communication</string>
+    <string name="repair_group_trust">Trust</string>
+    <string name="repair_group_emotional">Emotional repair</string>
+    <string name="repair_pairing_note">Steps that need both answers become available once the two phones are paired. For now you can write your own answer and pause.</string>
+    <string name="repair_template_meta">%1$d steps · about %2$d min</string>
+    <string name="repair_action_save_answer">Save answer</string>
+    <string name="repair_action_pause">Pause and cool down</string>
+    <string name="repair_action_continue">Continue</string>
+    <string name="repair_action_abandon">Abandon journey</string>
+    <string name="repair_abandon_title">Abandon this journey?</string>
+    <string name="repair_abandon_body">Stop here? Everything you wrote stays on this device.</string>
+    <string name="repair_abandon_positive">Abandon</string>
+    <string name="repair_answer_hint">What you want to say</string>
+    <string name="repair_answer_saved">Answer saved</string>
+    <string name="repair_step_current">Current step</string>
+    <string name="repair_step_answered">Saved</string>
+    <string name="repair_step_open">Open</string>
+    <string name="repair_step_row">%1$d. %2$s · %3$s</string>
+    <string name="repair_answer_first">Save your answer first, then pause.</string>
+    <string name="repair_audience_together">Together</string>
+    <string name="repair_audience_each">Each of you</string>
+    <string name="repair_audience_note">Both answers are needed for this step. The other answer arrives once the two phones are paired.</string>
+    <string name="repair_cooling_title">Cooling down</string>
+    <string name="repair_cooling_body">No next step until the timer ends. That is the point.</string>
+    <string name="repair_cooling_left">%1$s left</string>
+    <string name="repair_ready">The timer is over. Continue when you are both ready.</string>
+    <string name="repair_progress">%1$d%% done</string>
+    <string name="repair_completed_title">Reconnected</string>
+    <string name="repair_completed_body">You reached the end of the steps. Keep the last line somewhere you will see it.</string>
+    <string name="repair_started">Journey started</string>
+    <string name="repair_advanced">Next step</string>
+    <string name="repair_done_toast">Journey complete</string>
+    <string name="repair_jar_empty">The jar is empty. Put the first line in.</string>
+    <string name="repair_jar_action_add">Add to the jar</string>
+    <string name="repair_jar_action_draw">Draw a compliment</string>
+    <string name="repair_jar_hint">One true line about them</string>
+    <string name="repair_jar_drawn">From the jar</string>
+    <string name="repair_jar_added">Added to the jar</string>
+    <string name="repair_jar_hidden">Hidden after a screenshot. Draw another line.</string>
+    <string name="repair_jar_note">Lines stay on this phone until one is drawn.</string>
+
+</resources>
