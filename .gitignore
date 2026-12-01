@@ -82,3 +82,9 @@ app/build/
 *.hprof
 captures/
 
+
+# Offline build caches (never commit)
+**/local-m2/
+**/sdk/
+**/.gradle-home/
+**/.android-home/

@@ -134,13 +134,13 @@ Prerequisites:
 - JDK 17, with `JAVA_HOME` pointing at it
 - An Android SDK with platform `android-34` and build-tools 36
 - A local Gradle 9.6 installation (`GRADLE_HOME`, or `-GradleHome` for the build script)
-- The vendored Maven repository `reconstructed-app/local-m2`, generated once while offline with
-  `reconstructed-app/tools/vendor-local-m2.ps1`
+- The vendored Maven repository `src/local-m2`, generated once while offline with
+  `src/tools/vendor-local-m2.ps1`
 
-All commands run from `reconstructed-app`:
+All commands run from `src`:
 
 ```powershell
-cd reconstructed-app
+cd src
 
 # Keep Gradle, Android and Kotlin daemons inside the checkout instead of the user profile.
 $env:GRADLE_USER_HOME = "$PWD/.gradle-home"
@@ -193,3 +193,4 @@ unless release signing credentials are supplied through the environment.
 
 Early, actively developed. Version `1.0.0`; roadmap items above are not implemented. No license
 file is published yet — until one is added, the source is all rights reserved.
+

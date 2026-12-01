@@ -8,11 +8,11 @@ privacy-preserving. This file is short on purpose; the detail lives in
    core invariants, manifest and navigation map, build commands and playbooks. Read the relevant
    section before editing, and keep §1/§2 current in the same change whenever a screen, provider,
    table or route moves.
-2. **Build offline only.** Everything resolves from `reconstructed-app/local-m2` plus local Gradle
+2. **Build offline only.** Everything resolves from `src/local-m2` plus local Gradle
    and JDK installations; no network is used at build time and no new remote dependency is allowed.
    Never add `org.gradle.toolchains.foojay-resolver-convention` to `settings.gradle.kts` and never
    add `gradle/gradle-daemon-jvm.properties` (the JDK-25 daemon criteria) — both require network.
-   Use `reconstructed-app/build.ps1` or the commands in PROJECT_INDEX §4, including the
+   Use `src/build.ps1` or the commands in PROJECT_INDEX §4, including the
    `LOCALAPPDATA`/`TEMP` redirection that keeps Gradle, Android and Kotlin daemons inside the
    checkout.
 3. **Stack: Kotlin + framework Views only.** No AndroidX, Compose, Room, Retrofit, OkHttp, Play
@@ -32,7 +32,7 @@ privacy-preserving. This file is short on purpose; the detail lives in
      files, Keystore aliases, alarms, notifications, widget refresh). This is the single most
      common way to break the privacy contract.
 5. **Quality gates.** `clean assembleDebug testDebugUnitTest assembleRelease lintDebug` must pass;
-   `reconstructed-app/build.ps1` runs the same sequence. The JVM suite is **376 tests in 27
+   `src/build.ps1` runs the same sequence. The JVM suite is **376 tests in 27
    classes, 0 failures**: add a JVM test for every new pure rule or contract, and update
    `ManifestContractTest` (exact permissions/activities/receivers) and `ExportDeleteContractTest`
    (exact tables/export/wipe) whenever the manifest, schema or export changes. Never weaken an
@@ -45,3 +45,4 @@ privacy-preserving. This file is short on purpose; the detail lives in
 7. **Docs.** Record user-visible changes in `CHANGELOG.md` and keep `PROJECT_INDEX.md` accurate.
    Roadmap items in PROJECT_INDEX §6 are not implemented — never describe them as shipped or add
    navigation entries for files that do not exist.
+

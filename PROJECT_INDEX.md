@@ -5,10 +5,10 @@ providers, tables or routes change.
 
 - Native Android, Kotlin + framework Views only (no AndroidX, Compose, Room, Play Services).
 - Package `com.pairspace.app`; `minSdk 29` / `targetSdk 34` / `compileSdk 34`.
-- Source root: `reconstructed-app/app/src/main/java/com/pairspace/app/` (written below as
-  `<src>/…`). Resources: `reconstructed-app/app/src/main/res/`. Tests:
-  `reconstructed-app/app/src/test/java/com/pairspace/app/`.
-- Manifest: `reconstructed-app/app/src/main/AndroidManifest.xml`.
+- Source root: `src/app/src/main/java/com/pairspace/app/` (written below as
+  `<src>/…`). Resources: `src/app/src/main/res/`. Tests:
+  `src/app/src/test/java/com/pairspace/app/`.
+- Manifest: `src/app/src/main/AndroidManifest.xml`.
 
 > **Scope honesty.** The couples feature set in §1 is implemented and tested. The larger
 > "super-app catalogue" in §6 is **not implemented** — do not point changes at files that do not
@@ -16,7 +16,7 @@ providers, tables or routes change.
 
 ## 1. Feature → file map (implemented)
 
-`<src>` = `reconstructed-app/app/src/main/java/com/pairspace/app/`.
+`<src>` = `src/app/src/main/java/com/pairspace/app/`.
 
 | Domain | Feature | UI screen(s) | Logic / controller | Data | Tests |
 |---|---|---|---|---|---|
@@ -78,7 +78,7 @@ providers, tables or routes change.
   `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS`, `USE_BIOMETRIC`
   (app lock), `ACTIVITY_RECOGNITION` (movement labels, requested lazily with a simulated
   fallback), `DETECT_SCREEN_CAPTURE` (API 34+ notice), `RECEIVE_BOOT_COMPLETED` (resync).
-- **Network security:** `reconstructed-app/app/src/main/res/xml/network_security_config.xml` —
+- **Network security:** `src/app/src/main/res/xml/network_security_config.xml` —
   cleartext denied by `base-config`, permitted only for `10.0.2.2`, `localhost` and `127.0.0.1`.
   Do not relax.
 - **Backup:** `android:allowBackup="false"`, with backup and device-transfer rules under
@@ -87,10 +87,10 @@ providers, tables or routes change.
 ## 4. Build & test quick reference (offline only)
 
 Prerequisites: JDK 17 (`JAVA_HOME`), an Android SDK with platform `android-34` and build-tools 36,
-a local Gradle 9.6 installation, and the vendored Maven repository `reconstructed-app/local-m2`.
+a local Gradle 9.6 installation, and the vendored Maven repository `src/local-m2`.
 
 ```powershell
-cd reconstructed-app
+cd src
 
 # Toolchain homes and daemons stay inside the checkout; the LOCALAPPDATA/TEMP redirection keeps
 # the Kotlin daemon out of the real user profile (the sandbox denies that write).
@@ -166,3 +166,4 @@ grocery lists, wishlists and gift vault, watch party, co-working room, virtual p
 night, question decks and love languages, conflict-repair journeys, shared albums, time capsules,
 song of the day, voice and video postcards, remote two-device sync, and lock-screen widgets. Each
 would need its own schema, UI and export/delete registration following §5.
+
