@@ -49,8 +49,8 @@ android {
         applicationId = "com.pairspace.app"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1-beta"
 
         buildConfigField("String", "DEFAULT_API_BASE_URL", apiBaseUrl.asBuildConfigLiteral())
         buildConfigField("String", "DEFAULT_API_PROVIDER", apiProvider.asBuildConfigLiteral())

@@ -12,13 +12,20 @@ import com.pairspace.app.App
 import com.pairspace.app.R
 import com.pairspace.app.data.AppLockGrace
 import com.pairspace.app.data.ThemeMode
+import com.pairspace.app.features.chores.ChoresActivity
 import com.pairspace.app.features.cycle.CycleCareActivity
 import com.pairspace.app.features.cycle.CycleTrackerActivity
+import com.pairspace.app.features.decks.QuestionDeckActivity
+import com.pairspace.app.features.games.GameNightActivity
+import com.pairspace.app.features.lists.ListsActivity
+import com.pairspace.app.features.lovelang.LoveLanguageActivity
+import com.pairspace.app.features.money.ExpensesActivity
 import com.pairspace.app.features.notify.CycleReminders
 import com.pairspace.app.features.onboarding.WelcomeActivity
 import com.pairspace.app.features.security.AppLock
 import com.pairspace.app.features.splash.SplashActivity
 import com.pairspace.app.ui.BaseActivity
+import com.pairspace.app.ui.Colorful
 import com.pairspace.app.ui.Ui
 
 class SettingsActivity : BaseActivity() {
@@ -99,6 +106,38 @@ class SettingsActivity : BaseActivity() {
             // Gap C1.7: local period/care reminders; disabled until a start date exists.
             addView(cycleReminderRow())
         })
+
+        // Beta modules: six local-only screens backed by one private JSON store. They are
+        // listed here (rather than on the home screen) while the set is still beta; every row is
+        // a 48 dp target and the whole store is included in export and delete-all.
+        page.addView(Colorful.run { ui.coloredSection("Beta modules", palette.accent3) })
+        page.addView(ui.card(4).apply {
+            addView(ui.row("Expenses", "Split costs, monthly cap, savings goals") {
+                startActivity(Intent(this@SettingsActivity, ExpensesActivity::class.java))
+            })
+            addView(ui.divider())
+            addView(ui.row("Chores", "Rotating chores and whose turn is next") {
+                startActivity(Intent(this@SettingsActivity, ChoresActivity::class.java))
+            })
+            addView(ui.divider())
+            addView(ui.row("Lists", "Shared grocery and wish lists") {
+                startActivity(Intent(this@SettingsActivity, ListsActivity::class.java))
+            })
+            addView(ui.divider())
+            addView(ui.row("Question decks", "Daily questions, answers and reveals") {
+                startActivity(Intent(this@SettingsActivity, QuestionDeckActivity::class.java))
+            })
+            addView(ui.divider())
+            addView(ui.row("Love languages", "Quiz, love tanks and a weekly goal") {
+                startActivity(Intent(this@SettingsActivity, LoveLanguageActivity::class.java))
+            })
+            addView(ui.divider())
+            addView(ui.row("Game night", "Truth or dare, would you rather, deep talk") {
+                startActivity(Intent(this@SettingsActivity, GameNightActivity::class.java))
+            })
+        })
+        page.addView(ui.space(6))
+        page.addView(ui.text("Beta: local test data only, included in export and delete-all.", 11f, palette.inkFaint))
 
         page.addView(ui.sectionLabel("Security"))
         // H-1: turning the lock *off* now requires a fresh authentication; H-3/M-4: the re-lock

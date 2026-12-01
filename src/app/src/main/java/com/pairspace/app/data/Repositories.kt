@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.pairspace.app.data
 
+import com.pairspace.app.App
 import com.pairspace.app.core.Clock
 import com.pairspace.app.core.Crypto
 import com.pairspace.app.core.Ids
@@ -966,6 +967,16 @@ class Repositories(
                     )
                 }
             }
+        )
+        // ------------------------------------------------------------ beta modules
+        // Money, chores, shared lists, question decks, love languages and game night all keep
+        // their records in one private JSON preference store, grouped as module -> key -> object.
+        // The export already carries every other local record, so the beta store is attached
+        // whole (it contains only the user's own values). Guarded: a damaged preference must
+        // degrade to an empty object rather than abort the export.
+        root.put(
+            "beta",
+            runCatching { App.instance.betaExportJson() }.getOrDefault(JSONObject()),
         )
         return root.toString(2)
     }

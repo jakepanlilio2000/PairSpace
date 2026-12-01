@@ -71,6 +71,16 @@
         <activity android:name=".features.memories.MemoryCalendarActivity" android:exported="false" />
         <activity android:name=".features.cycle.CycleTrackerActivity" android:exported="false" />
         <activity android:name=".features.cycle.CycleCareActivity" android:exported="false" />
+        <!-- Beta modules: local-only, JSON-backed screens (money, chores, lists, question decks,
+             love languages, game night). Private like every other feature screen: they only open
+             from the in-app navigation, never from outside the app. -->
+        <activity android:name=".features.money.ExpensesActivity" android:exported="false" />
+        <activity android:name=".features.chores.ChoresActivity" android:exported="false" />
+        <activity android:name=".features.lists.ListsActivity" android:exported="false" />
+        <activity android:name=".features.decks.QuestionDeckActivity" android:exported="false" />
+        <activity android:name=".features.lovelang.LoveLanguageActivity" android:exported="false" />
+        <activity android:name=".features.games.GameNightActivity" android:exported="false" />
+
         <!-- Launched on top of the first activity when "App lock" is enabled (never a launcher). -->
         <activity
             android:name=".features.security.AppLockActivity"

@@ -83,8 +83,45 @@ version numbers follow `MAJOR.MINOR.PATCH`.
 - **Widget verification.** Widgets are covered by manifest and route contracts and by manual device
   checks; the emulator used during development cannot add app widgets.
 
-## [1.0.1] - Documentation and licensing
+## [1.0.1-beta] — Beta modules, documentation and licensing
+
+### Beta modules
+
+Six new screens, opened from **Settings → Beta modules**, shipped as **beta**. They store their
+records as JSON in one app-private preferences file (`pairspace_beta`) rather than SQLite tables, so
+there is no schema change; the whole store is covered by the JSON export (`beta` key) and by the
+delete-all wipe.
+
+- **Expenses.** Expense splitting between the two partners with payer, category and a
+  deterministic split rule, a monthly spending cap, and savings goals. Pure rules live in
+  `domain/ExpenseSplit.kt`.
+- **Chores.** A rotating chore list with dated turns, next-owner labels and a completion log
+  (`domain/ChoreRotation.kt`).
+- **Lists.** Shared grocery and wish lists with check-off state and progress (`features/lists`).
+- **Question decks.** Three curated banks (Love Maps, Open-Ended, Rituals of Connection) with a
+  deterministic daily card, per-deck progress, and answers that reveal only once both partners
+  have written one (`domain/QuestionDeck.kt`).
+- **Love languages.** A ten-question quiz scored per language, two love-tank gauges and one
+  rotating weekly goal (`domain/LoveTank.kt`).
+- **Game night.** Truth or Dare, Would You Rather, Deep Talk and Spicy modes over a fixed local
+  card bank, with deterministic draws, recent-card exclusion and a daily streak
+  (`domain/GameDeck.kt`).
+
+Beta notes: the six modules are marked beta in Settings, their storage is a private JSON preference
+store rather than a first-class schema, and the feature set may still change. They are offline,
+ad-free, palette-driven, and included in export and delete-all from the first build.
+
+### Documentation and licensing
 
 - Added the Apache License 2.0 (`LICENSE`) with `NOTICE` attribution.
 - Added SPDX license identifiers to all Kotlin sources.
 - Documented licensing, trademark and clean-room provenance in the README.
+- Added the new beta modules to the README features list and `PROJECT_INDEX.md`, and moved them
+  out of the roadmap.
+
+### Tests
+
+- 469 JVM unit tests in 33 classes, all passing.
+- New contracts cover expense splitting, chore rotation, shared-list rules, question decks, the
+  love-language score/tank rules and the game deck; the manifest contract now pins 33 activities,
+  and the export/delete contracts pin the new `beta` export key and the `pairspace_beta` wipe.

@@ -22,8 +22,8 @@ import javax.xml.parsers.DocumentBuilderFactory
  * - permissions: the five baseline permissions + the four v3 least-privilege additions
  *   (`USE_BIOMETRIC`, `ACTIVITY_RECOGNITION`, `DETECT_SCREEN_CAPTURE`,
  *   `RECEIVE_BOOT_COMPLETED`) = 9.
- * - activities: the original 20 + 7 v3 feature set screens = 27, all `exported="false"` except
- *   the launcher.
+ * - activities: the original 20 + 7 v3 feature set screens + 6 beta module screens = 33, all
+ *   `exported="false"` except the launcher.
  * - receivers: exactly 5 — two app widgets (`exported="true"`), the check-in reminder, the
  *   cycle/period reminder (gap C1.7) and the boot/time rescheduler (all three `exported="false"`).
  * - services/providers: still 0 (no FileProvider, no Service: widgets use RemoteViews and the
@@ -71,7 +71,7 @@ class ManifestContractTest {
         "USE_FINGERPRINT",
     )
 
-    /** Exact v3 activity inventory (the 20 baseline screens + 7 feature set screens). */
+    /** Exact activity inventory (20 baseline + 7 feature set + 6 beta module screens). */
     private val expectedActivities = setOf(
         "features.splash.SplashActivity",
         "features.onboarding.WelcomeActivity",
@@ -100,6 +100,13 @@ class ManifestContractTest {
         "features.settings.ProviderSettingsActivity",
         "features.settings.AboutActivity",
         "features.security.AppLockActivity",
+        // Beta modules: local-only screens, private like every other feature screen.
+        "features.money.ExpensesActivity",
+        "features.chores.ChoresActivity",
+        "features.lists.ListsActivity",
+        "features.decks.QuestionDeckActivity",
+        "features.lovelang.LoveLanguageActivity",
+        "features.games.GameNightActivity",
     )
 
     /** Exact receiver inventory: name -> exported. */
@@ -248,7 +255,11 @@ class ManifestContractTest {
     @Test
     fun `only the launcher activity is exported`() {
         val activities = activityElements(manifest())
-        assertEquals("v3 pins exactly 27 activities (20 baseline + 7 feature set)", 27, activities.size)
+        assertEquals(
+            "pinned exactly 33 activities (20 baseline + 7 feature set + 6 beta modules)",
+            33,
+            activities.size,
+        )
 
         val names = activities.map { it.componentName() }
         assertEquals(

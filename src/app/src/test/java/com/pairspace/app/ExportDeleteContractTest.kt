@@ -153,10 +153,12 @@ class ExportDeleteContractTest {
             "app", "format", "exportedAt", "unencrypted",
             "user", "couple", "messages", "memories", "stories", "places", "locations", "checkins",
             "cycleShared", "cycleMeta", "cycleDays", "trips", "pinnedStatus", "countdowns", "inbox",
+            // Beta modules: money, chores, lists, decks, love languages, game night.
+            "beta",
         )
         val actual = exportBlocks().keys
         assertEquals("export key inventory drifted: ${actual.sorted()}", expected.sorted(), actual.sorted())
-        assertEquals("export must declare 19 top-level keys", 19, actual.size)
+        assertEquals("export must declare 20 top-level keys", 20, actual.size)
     }
 
     @Test
@@ -177,6 +179,40 @@ class ExportDeleteContractTest {
                 key in blocks,
             )
         }
+    }
+
+    @Test
+    fun `beta module store is exported as one top-level object`() {
+        val block = exportBlocks()["beta"]
+            ?: error("exportData() lost the beta key; keys=${exportBlocks().keys.sorted()}")
+        assertTrue(
+            "the export must attach App.betaExportJson() (whole module store): $block",
+            normalized(block).contains("App.instance.betaExportJson()"),
+        )
+        assertTrue(
+            "a damaged beta preference must degrade to {} instead of aborting the export: $block",
+            normalized(block).contains("runCatching"),
+        )
+        val store = normalized(source("features/beta/BetaStore.kt"))
+        assertTrue(
+            "the beta store owns exactly one preferences file, pairspace_beta",
+            store.contains("const val PREFS_NAME = \"pairspace_beta\""),
+        )
+        assertTrue(
+            "exportAll() must serialise every module for that top-level object",
+            store.contains("fun exportAll(): JSONObject"),
+        )
+    }
+
+    @Test
+    fun `wipe clears the beta module preferences`() {
+        val body = appWipeBody()
+        assertTrue("delete-all must clear the beta preferences: $body", body.contains("beta.clearAll()"))
+        val store = normalized(source("features/beta/BetaStore.kt"))
+        assertTrue(
+            "BetaStore.clearAll() must empty the whole pairspace_beta file",
+            store.contains("fun clearAll() { prefs.edit().clear().apply() }"),
+        )
     }
 
     @Test

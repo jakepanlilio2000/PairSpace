@@ -6,7 +6,7 @@
 # (proguard-android-optimize.txt) plus the generated component/View keep rules are sufficient.
 #
 # Deliberate omissions:
-# - no `-keep com.couple360.rebuild.**` (would defeat shrinking; there is no reflective lookup)
+# - no blanket `-keep` rule for app classes (would defeat shrinking; there is no reflective lookup)
 # - no `-keep org.json.**` (org.json is framework code on the Android boot classpath)
 # - no `-dontwarn` suppressions (there are no third-party dependencies to warn about)
 #

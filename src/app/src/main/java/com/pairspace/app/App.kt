@@ -8,11 +8,13 @@ import com.pairspace.app.core.TokenCipher
 import com.pairspace.app.data.AppDb
 import com.pairspace.app.data.Repositories
 import com.pairspace.app.data.SettingsStore
+import com.pairspace.app.features.beta.BetaStore
 import com.pairspace.app.features.notify.CheckInReminders
 import com.pairspace.app.features.notify.CycleReminders
 import com.pairspace.app.features.security.AppLock
 import com.pairspace.app.features.system.WidgetRefresh
 import com.pairspace.app.providers.ProviderRegistry
+import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -31,6 +33,9 @@ class App : Application() {
         private set
     lateinit var providers: ProviderRegistry
         private set
+    /** Private JSON store behind the beta modules (money, chores, lists, decks, love, games). */
+    lateinit var beta: BetaStore
+        private set
     lateinit var io: ExecutorService
         private set
 
@@ -39,6 +44,7 @@ class App : Application() {
         instance = this
         db = AppDb(this)
         settings = SettingsStore(this)
+        beta = BetaStore(this)
         io = Executors.newFixedThreadPool(3)
         repos = Repositories(db, settings, SystemClock)
         providers = ProviderRegistry(settings, repos, SystemClock, File(filesDir, "store"), this)
@@ -62,10 +68,20 @@ class App : Application() {
     }
 
     /**
+     * The beta modules' whole private JSON store, grouped as `module -> key -> object`.
+     *
+     * This is an additive half of [Repositories.exportData] and therefore guarded: a damaged
+     * preference must yield an empty object instead of aborting the user's export.
+     */
+    fun betaExportJson(): JSONObject =
+        runCatching { beta.exportAll() }.getOrElse { JSONObject() }
+
+    /**
      * SEC-01: the complete "delete all local data" path.
      *
      * Order matters — every artifact the UI promises to remove is handled:
-     * 1. database rows and preferences (preferences include the encrypted bearer token),
+     * 1. database rows and preferences (preferences include the encrypted bearer token and the
+     *    beta modules' `pairspace_beta` JSON store),
      * 2. app-private files: copied/staged photos under `filesDir/store`, the diagnostics log,
      *    any tile cache, and the whole cache directory,
      * 3. the SQLite file itself (close + delete, after `VACUUM` in [AppDb.wipe]) so deleted
@@ -85,6 +101,11 @@ class App : Application() {
         }
         runCatching { repos.deleteAllLocalData() }
             .onFailure { Logx.w("Wipe: could not clear database rows/preferences", it) }
+
+        // Beta modules own a separate preferences file (`pairspace_beta`), so delete-all has to
+        // clear it explicitly: no expense, chore, list, deck or game record may survive.
+        runCatching { beta.clearAll() }
+            .onFailure { Logx.w("Wipe: could not clear the beta module preferences", it) }
 
         runCatching {
             File(filesDir, "store").deleteRecursively()

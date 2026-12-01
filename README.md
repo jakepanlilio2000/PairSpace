@@ -4,11 +4,12 @@
 
 PairSpace is a native Android app for two people in a relationship: live presence and distance, a
 pair of home-screen widgets, chat, memories and a memory calendar, daily stories, count-up and
-countdown timers, a Love Map, and an optional cycle tracker with a partner care view. Everything
-runs on the phone. There is no account server, no telemetry pipeline and no advertising: the app
-ships with empty provider defaults and only talks to a server you configure yourself.
+countdown timers, a Love Map, an optional cycle tracker with a partner care view, and six local
+beta modules (shared expenses, chores, lists, question decks, love languages and game night).
+Everything runs on the phone. There is no account server, no telemetry pipeline and no advertising:
+the app ships with empty provider defaults and only talks to a server you configure yourself.
 
-Current status: **1.0.0, early and actively developed.** 376 JVM tests across 27 classes, 0 failures.
+Current status: **1.0.1-beta, early and actively developed.** 469 JVM tests across 33 classes, 0 failures.
 
 ## Why PairSpace?
 
@@ -80,6 +81,28 @@ Current status: **1.0.0, early and actively developed.** 376 JVM tests across 27
 - Local period and care reminders, at most one per day, with no exact-alarm permission, re-armed
   after reboot, app update or a clock/timezone change.
 
+### Beta modules
+
+Six local-only modules, opened from **Settings → Beta modules** and still marked beta. They keep
+their records as JSON in one app-private preferences file (`pairspace_beta`) instead of SQLite
+tables, so no schema migration is involved; every record is included in the JSON export and removed
+by delete-all.
+
+- **Expenses.** Split costs between the two of you, set a monthly spending cap and track savings
+  goals; each expense records who paid, a category and a deterministic split rule.
+- **Chores.** A rotating chore list with dated turns, so "whose turn is next" is never ambiguous.
+- **Lists.** Shared grocery and wish lists with check-off state and progress.
+- **Question decks.** Curated question banks (Love Maps, Open-Ended, Rituals of Connection) with a
+  deterministic daily card, per-deck progress, and answers that reveal only once both partners
+  have written one.
+- **Love languages.** A ten-question quiz scored per language, two love-tank gauges, and one
+  rotating weekly goal.
+- **Game night.** Four modes (Truth or Dare, Would You Rather, Deep Talk, Spicy) over a fixed local
+  card bank, with deterministic draws and a daily streak.
+
+Beta status means the set and its local storage may still change; everything is offline, uses the
+same palette and privacy rules as the rest of the app, and is already covered by export/delete.
+
 ### Privacy & Security
 
 - Local accounts with PBKDF2-HMAC-SHA256 password hashing (120,000 iterations, random salt,
@@ -101,13 +124,10 @@ Current status: **1.0.0, early and actively developed.** 376 JVM tests across 27
 
 Explicitly **not shipped** — the following are planned and have no implementation in this release:
 
-- Shared finances: expense splitting, budgets, savings goals
-- Rotating chores
-- Recipes and a meal planner, grocery lists
-- Wishlists and a gift vault
+- Recipes and a meal planner
+- A gift vault
 - Watch party and a co-working room
 - A virtual pet or shared room
-- Game night, question decks and love languages
 - Conflict-repair journeys
 - Shared albums, time capsules and song of the day
 - Voice and video postcards
@@ -121,7 +141,7 @@ Explicitly **not shipped** — the following are planned and have no implementat
 | Language & UI | Kotlin against framework `android.view` Views. No AndroidX, Compose, Room, Retrofit or Play Services at runtime; one `BaseActivity` applies palette, theme mode and the app-lock window flag. |
 | Platform | `minSdk 29`, `targetSdk 34`, `compileSdk 34`, package `com.pairspace.app`. |
 | Build | Gradle 9.6, AGP 9.5 (built-in Kotlin support), JDK 17, vendored Maven repository, `--offline` only, no network at build time. |
-| Persistence | SQLite through `SQLiteOpenHelper` (`data/Db.kt`, 16 tables, additive and idempotent migrations v2–v5) plus `SharedPreferences` for settings. |
+| Persistence | SQLite through `SQLiteOpenHelper` (`data/Db.kt`, 16 tables, additive and idempotent migrations v2–v5) plus `SharedPreferences` for settings and the beta modules' JSON store (`features/beta/BetaStore.kt`). |
 | Wiring | `App` is a small manual service locator (database, settings store, provider registry, 3-thread IO executor). `data/Repositories` is the only write path; screens never touch SQLite directly. |
 | Domain | Pure Kotlin rules in `domain/` — distance, activity classification, presence simulation, cycle math, timers, day arithmetic — with no Android imports, which is what makes them unit-testable. |
 | Providers | Interfaces for auth, backend, weather, map tiles, storage, analytics and notifications, with local, mock and HTTPS implementations selected at runtime. Defaults are local and empty. |
@@ -191,8 +211,8 @@ unless release signing credentials are supplied through the environment.
 
 ## Status & license
 
-Early, actively developed. Version `1.0.0`; roadmap items above are not implemented. No license
-file is published yet — until one is added, the source is all rights reserved.
+Early, actively developed. Version `1.0.1-beta`; the roadmap items above are not implemented, and
+the beta modules remain local-only and may still change.
 
 
 ## License

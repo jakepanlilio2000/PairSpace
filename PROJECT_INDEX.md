@@ -33,6 +33,12 @@ providers, tables or routes change.
 | Stories | Daily stories, reactions, pinned status | `<src>/features/stories/{Stories,AddStory}Activity.kt`, home pinned card | `Repositories.postStory/reactToStory/pinStatus/unpinStatus`, `PinnedStatusDao` | `stories`, `pinned_status` | `WidgetDeepLinkTest`, `ExportDeleteContractTest` |
 | Timers | Live count-up, saved countdowns | `<src>/features/timers/{TimersActivity,TickerView}.kt`, home timer card | `<src>/domain/Timers.kt` (`TimerFormat`) | `countdowns` | `TimerFormatTest`, `DomainRulesTest` |
 | Cycle | Tracker, phase estimate, care view, reminders | `<src>/features/cycle/{CycleTracker,CycleCare}Activity.kt` | `<src>/domain/Cycle.kt` (`CycleMath`), `<src>/domain/CycleReminders.kt` (`CycleReminderPolicy`), `<src>/features/notify/{CycleReminders,CycleReminderReceiver,CycleReminderNotifier}.kt` | `cycle_days`, `cycle_meta` (encrypted text); reminder prefs | `CycleEdgeTest`, `CyclePeriodEndTest`, `CycleReminderPolicyTest` |
+| Beta | Shared expenses, splitting, monthly cap, savings goals | `<src>/features/money/ExpensesActivity.kt` | `<src>/domain/ExpenseSplit.kt`, `<src>/features/money/MoneyStore.kt`, `<src>/features/beta/BetaStore.kt` | `pairspace_beta` prefs (module `money`) | `ExpenseSplitTest` |
+| Beta | Rotating chores and whose turn is next | `<src>/features/chores/ChoresActivity.kt` | `<src>/domain/ChoreRotation.kt`, `<src>/features/chores/ChoreStore.kt`, `<src>/features/beta/BetaStore.kt` | `pairspace_beta` prefs (module `chores`) | `ChoreRotationTest` |
+| Beta | Shared grocery and wish lists | `<src>/features/lists/ListsActivity.kt` | `<src>/features/lists/{ListsStore,ListRules}.kt`, `<src>/features/beta/BetaStore.kt` | `pairspace_beta` prefs (module `lists`) | `SharedListsTest` |
+| Beta | Daily question decks and two-sided reveals | `<src>/features/decks/QuestionDeckActivity.kt` | `<src>/domain/QuestionDeck.kt`, `<src>/features/beta/BetaStore.kt` | `pairspace_beta` prefs (module `decks`) | `QuestionDeckTest` |
+| Beta | Love languages quiz, tanks, weekly goal | `<src>/features/lovelang/LoveLanguageActivity.kt` | `<src>/domain/LoveTank.kt`, `<src>/features/beta/BetaStore.kt` | `pairspace_beta` prefs (module `lovelang`) | `LoveTankTest` |
+| Beta | Game night card decks and daily streak | `<src>/features/games/GameNightActivity.kt` | `<src>/domain/GameDeck.kt`, `<src>/features/beta/BetaStore.kt` | `pairspace_beta` prefs (module `games`) | `GameDeckTest` |
 | Privacy | App lock, screenshot notice, boot resync, export/delete | `<src>/features/security/{AppLock,AppLockActivity,ScreenCaptureGuard}.kt`, `<src>/features/settings/SettingsActivity.kt` | `App.wipeAllData()`, `Repositories.exportData()`, `<src>/features/system/BootReceiver.kt`, `<src>/features/notify/CheckInReminderReceiver.kt` | prefs + Keystore aliases | `SecurityFixContractTest`, `ManifestContractTest`, `NetworkPolicyTest`, `ExportDeleteContractTest` |
 | Settings | Providers, theme, reminders, about | `<src>/features/settings/{Settings,ProviderSettings,About}Activity.kt` | `<src>/data/SettingsStore.kt`, `<src>/providers/{Providers,LocalProviders,RemoteProviders}.kt` | settings prefs | `HttpJsonContractTest`, `NetworkPolicyTest` |
 | UI system | Palette, components, map canvas, secure base activity | `<src>/ui/Theme.kt` (`BaseActivity`), `<src>/ui/Ui.kt`, `<src>/ui/Colorful.kt`, `<src>/ui/MapCanvas.kt` | `BaseActivity` applies palette, theme mode and the app-lock `FLAG_SECURE` | — | `ThemeManager` behaviour is covered indirectly by the contracts above |
@@ -50,7 +56,8 @@ providers, tables or routes change.
 | Day and milestone labels | `<src>/domain/Rules.kt` (`Days`) | Inclusive day count ("anniversary day is day 1"); singular/plural handled; next milestone from a fixed ladder |
 | Inbox display text | `<src>/domain/Rules.kt` (`InboxText`) | Strips internal `PLACE:`/`USER:` de-duplication markers before display |
 | Widget deep-link request codes | `<src>/features/widget/*WidgetProvider.kt` | `requestCode = appWidgetId * 16 + providerOffset + slot`, `FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE`. Couple widget: offset `0`, slots HOME 0, TIMERS 1, STORY 2, CHECKIN 3, STATUS 4, SINCE 5, PARTNER 6. Days-together widget: offset `8`, slots APP 0, TIMERS 5. Offsets keep the two providers disjoint. |
-| Export / delete registry | `<src>/data/Repositories.kt` (`exportData`), `<src>/data/Db.kt` (`TABLES` = 16 tables), `<src>/App.kt` (`wipeAllData`) | Every table in `TABLES` is wiped and, except the internal `outbox` queue, exported. Export also carries stored photo paths, milestones, the `locations.activity` column, cycle data, trips, pinned status, countdowns and inbox. Wipe order: notifications → rows and preferences → app-private files (`filesDir/store`, diagnostics, tile caches, whole cache dir) → database file → Keystore keys → alarms → app-lock reset → provider refresh → widget refresh |
+| Export / delete registry | `<src>/data/Repositories.kt` (`exportData`), `<src>/data/Db.kt` (`TABLES` = 16 tables), `<src>/App.kt` (`wipeAllData`) | Every table in `TABLES` is wiped and, except the internal `outbox` queue, exported. Export also carries stored photo paths, milestones, the `locations.activity` column, cycle data, trips, pinned status, countdowns, inbox and the beta modules' whole JSON store under the top-level `beta` key. Wipe order: notifications → rows and preferences (including the `pairspace_beta` JSON store) → app-private files (`filesDir/store`, diagnostics, tile caches, whole cache dir) → database file → Keystore keys → alarms → app-lock reset → provider refresh → widget refresh |
+| Beta module storage | `<src>/features/beta/BetaStore.kt` | One app-private preferences file (`pairspace_beta`) holds `<module>.<key>` JSON objects; `App.beta` owns it, `App.betaExportJson()` is attached by `Repositories.exportData()` as top-level `beta`, and `App.wipeAllData()` calls `BetaStore.clearAll()`. Reads are defensive (missing/corrupt → null); modules are `money`, `chores`, `lists`, `decks`, `lovelang`, `games` |
 | Encryption at rest | `<src>/core/TokenCipher.kt`, `<src>/core/FieldCipher.kt` | AES/GCM with Android Keystore aliases `pairspace.token.v1`, `pairspace.field.v1`, `pairspace.applock.v1`; stored values use the `enc:v1:` prefix; legacy plaintext reads unchanged; decryption failure returns empty, never ciphertext |
 | Screen capture | `<src>/features/security/ScreenCaptureGuard.kt` | API 34+ only, idempotent, installed from `onResume`; skips windows that are already `FLAG_SECURE` or app-locked |
 | Boot resync | `<src>/features/system/BootReceiver.kt` | `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET`, `TIMEZONE_CHANGED`; re-arms check-in and cycle reminders and refreshes both widgets; work runs off the main thread via `goAsync()` |
@@ -59,7 +66,10 @@ providers, tables or routes change.
 ## 3. Navigation & manifest map
 
 - **Launcher:** `.features.splash.SplashActivity` — the only exported activity (theme
-  `Theme.PairSpace.Splash`). All other 26 activities are `exported="false"`.
+  `Theme.PairSpace.Splash`). All other 32 activities are `exported="false"`, including the six beta
+  module screens (`.features.money.ExpensesActivity`, `.features.chores.ChoresActivity`,
+  `.features.lists.ListsActivity`, `.features.decks.QuestionDeckActivity`,
+  `.features.lovelang.LoveLanguageActivity`, `.features.games.GameNightActivity`).
 - **Exported receivers (2):** `.features.widget.DaysTogetherWidgetProvider` and
   `.features.widget.CoupleWidgetProvider`, each with an `APPWIDGET_UPDATE` intent filter and a
   widget-info meta-data entry. They are exported because the platform discovers app widgets
@@ -120,7 +130,7 @@ Hard constraints: **no network dependencies**, never add
 `gradle/gradle-daemon-jvm.properties` (JDK-25 daemon criteria). `gradle.properties` must keep
 `org.gradle.java.installations.auto-download=false`.
 
-JVM suite: **376 tests across 27 classes, expected 0 failures.** Static contracts that must be kept
+JVM suite: **469 tests across 33 classes, expected 0 failures.** Static contracts that must be kept
 in step with any change: `ManifestContractTest` (exact permission, activity and receiver sets),
 `ExportDeleteContractTest` and `ExportDeleteGapTest` (exact table, export and wipe sets),
 `NetworkPolicyTest`, `NoTrackingSdkTest`, `WidgetRouteContractTest`.
@@ -132,7 +142,9 @@ in step with any change: `ManifestContractTest` (exact permission, activity and 
      idempotent, additive) and bump `VERSION`; add the table name to `AppDb.TABLES`.
   2. Add the repository API in `<src>/data/Repositories.kt`.
   3. Add the data to `Repositories.exportData()` (choose a stable JSON key) and to
-     `App.wipeAllData()` if it introduces a file directory, preferences key or Keystore alias.
+     `App.wipeAllData()` if it introduces a file directory, preferences key or Keystore alias. A
+     preferences-only store (the pattern used by `features/beta/BetaStore.kt` for the beta modules)
+     still needs both: a top-level export object and an explicit wipe of its prefs file.
   4. Add the screen under `<src>/features/<name>/`, `exported="false"` in the manifest.
   5. Add a JVM test for the pure rules, then update `ExportDeleteContractTest`,
      `ManifestContractTest` and (if a route is involved) `WidgetRouteContractTest`.
@@ -161,11 +173,11 @@ in step with any change: `ManifestContractTest` (exact permission, activity and 
 
 ## 6. Roadmap (NOT implemented — do not invent paths)
 
-Shared finances (expense split, budgets, savings), rotating chores, recipes and meal planner,
-grocery lists, wishlists and gift vault, watch party, co-working room, virtual pet/room, couple game
-night, question decks and love languages, conflict-repair journeys, shared albums, time capsules,
-song of the day, voice and video postcards, remote two-device sync, and lock-screen widgets. Each
-would need its own schema, UI and export/delete registration following §5.
+Recipes and a meal planner, a gift vault, watch party, co-working room, virtual pet/room,
+conflict-repair journeys, shared albums, time capsules, song of the day, voice and video postcards,
+remote two-device sync, and lock-screen widgets. Each would need its own schema, UI and
+export/delete registration following §5. The six beta modules (money, chores, lists, decks, love
+languages, game night) are implemented and covered in §1; they are beta and still local-only.
 
 
 ## 8. Licensing

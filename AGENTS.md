@@ -30,9 +30,11 @@ privacy-preserving. This file is short on purpose; the detail lives in
    - **Every new table, media directory or preferences key must be registered in the same change
      in:** `data/Db.kt` (`TABLES`), `Repositories.exportData()` and `App.wipeAllData()` (rows,
      files, Keystore aliases, alarms, notifications, widget refresh). This is the single most
-     common way to break the privacy contract.
+     common way to break the privacy contract. The beta modules' `pairspace_beta` store is the
+     reference pattern for a preferences-only store: exported as the top-level `beta` object and
+     wiped with `BetaStore.clearAll()`.
 5. **Quality gates.** `clean assembleDebug testDebugUnitTest assembleRelease lintDebug` must pass;
-   `src/build.ps1` runs the same sequence. The JVM suite is **376 tests in 27
+   `src/build.ps1` runs the same sequence. The JVM suite is **469 tests in 33
    classes, 0 failures**: add a JVM test for every new pure rule or contract, and update
    `ManifestContractTest` (exact permissions/activities/receivers) and `ExportDeleteContractTest`
    (exact tables/export/wipe) whenever the manifest, schema or export changes. Never weaken an

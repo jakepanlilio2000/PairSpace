@@ -122,6 +122,25 @@ class ExportDeleteGapTest {
         )
     }
 
+    @Test
+    fun `beta modules are exported whole and wiped with the rest`() {
+        val beta = exportBlocks()["beta"]
+            ?: error("exportData() lost the beta key; keys=${exportBlocks().keys.sorted()}")
+        assertTrue(
+            "the beta modules export must come from App.betaExportJson(): $beta",
+            beta.contains("App.instance.betaExportJson()"),
+        )
+        assertTrue(
+            "the beta export must be guarded so it can never abort the user export: $beta",
+            beta.contains("runCatching"),
+        )
+        val wipe = functionBody(appSource(), "fun wipeAllData()", "companion object")
+        assertTrue(
+            "a wiped install must not keep beta money/chore/deck records: $wipe",
+            wipe.contains("beta.clearAll()"),
+        )
+    }
+
     // -------------------------------------------------------------------------- wipe
 
     @Test
